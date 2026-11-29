@@ -20,7 +20,7 @@ Features
  - Pages: add, duplicate, delete, next/prev; Backgrounds: White, Black, Green board, Cream, Grid, Ruled, Dots, Graph
  - Phone par TV ka live preview; kai phones ek saath; Draw Lock
  - TV par seedha likhna (Tools button), keyboard: Ctrl+Z/Y, Delete, arrows, +/-, F
- - Export PNG / PDF; Project save/open (.swb.json); auto-save (reload par bacha rehta hai)
+ - Export PNG / PDF / Project: TV par seedha, YA phone ke "Page" tab me 📄PDF→Phone / 🖼PNG→Phone / 💾Project→Phone (Android TV me storage nahi hota, isliye file phone me aati hai: Save ya Share WhatsApp/Drive/Gmail). Auto-save reload par bacha rehta hai
 
 Dhyan dein
  - Offline handwriting recognition saaf, bade akshar me behtar chalti hai (Tesseract ki seema).

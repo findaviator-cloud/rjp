@@ -73,6 +73,7 @@ input[type=range]{width:110px}
 <div id="padwrap"><canvas id="pb" width="800" height="450"></canvas><canvas id="pc" width="1600" height="900"></canvas></div>
 </div>
 <div id="toast"></div>
+<div id="fileBox" style="position:fixed;inset:0;background:#000a;z-index:60;display:none;align-items:center;justify-content:center;padding:14px"><div style="background:#23272f;padding:18px;border-radius:16px;width:min(420px,94vw);display:flex;flex-direction:column;gap:12px;text-align:center"><div id="fbName" style="font-size:18px"></div><div class="hint" style="margin:auto">File TV se aa gayi — apne phone me save ya share karein</div><button class="on" onclick="fileSave()">💾 Phone me Save</button><button id="fbShare" onclick="fileShare()">📤 Share (WhatsApp / Drive / Gmail)</button><button onclick="$('fileBox').style.display='none'">बंद करें</button></div></div>
 <div id="modal"><div class="box"><div id="mTitle" style="font-size:18px"></div><textarea id="mText"></textarea><div class="row"><button onclick="modalDone(null)">रद्द</button><button class="on" onclick="modalDone($('mText').value)">OK</button></div></div></div>
 <input type="file" id="imgF" accept="image/*" style="display:none">
 <input type="file" id="camF" accept="image/*" capture="environment" style="display:none">
@@ -331,6 +332,7 @@ function onMsg(c,m){
  case 'goto':cur=clamp(m.n|0,0,pages.length-1);break;
  case 'bg':if(BGC[m.v])pg.bg=m.v;break;
  case 'sync':hello(c);dirty=false;snap=false;break;
+ case 'export':doExport(c,m.f);dirty=false;snap=false;break;
  default:dirty=false;snap=false}
  if(CHG.has(m.t)&&m.t!='selend'||m.t=='se'||m.t=='text')save();
  if(m.t!='sp')updTop();
@@ -383,12 +385,21 @@ function maybeSnap(){if(!conns.length){_snapNeed=false;return}const n=performanc
 
 /* ---------- export / project ---------- */
 function dl(href,name){const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove()}
-async function tvExport(f){
- if(f=='png'){const pg=pages[cur];await ensureImages(pg);const c=mkC();renderFull(c.getContext('2d'),pg);dl(c.toDataURL('image/png'),'board-'+(cur+1)+'.png');return}
+const b64of=u=>u.slice(u.indexOf(',')+1);
+const b2blob=(b64,mime)=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:mime})};
+async function buildExport(f){
+ if(f=='png'){const pg=pages[cur];await ensureImages(pg);const c=mkC();renderFull(c.getContext('2d'),pg);return{name:'board-'+(cur+1)+'.png',mime:'image/png',b64:b64of(c.toDataURL('image/png'))}}
+ if(f=='json'){const j=JSON.stringify({v:2,pages:pages.map(p=>({bg:p.bg,items:p.items})),cur});return{name:'board-'+new Date().toISOString().slice(0,10)+'.swb.json',mime:'application/json',b64:btoa(unescape(encodeURIComponent(j)))}}
  const{jsPDF}=window.jspdf;const d=new jsPDF({orientation:'landscape',unit:'px',format:[W,H]});
  for(let n=0;n<pages.length;n++){await ensureImages(pages[n]);const c=mkC();renderFull(c.getContext('2d'),pages[n]);if(n)d.addPage([W,H],'landscape');d.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,W,H)}
- d.save('board.pdf')}
-function saveProject(){const b=new Blob([JSON.stringify({v:2,pages:pages.map(p=>({bg:p.bg,items:p.items})),cur})],{type:'application/json'});const u=URL.createObjectURL(b);dl(u,'board-'+new Date().toISOString().slice(0,10)+'.swb.json');setTimeout(()=>URL.revokeObjectURL(u),4000);toast('💾 Project save हो गया')}
+ return{name:'board.pdf',mime:'application/pdf',b64:b64of(d.output('datauristring'))}}
+async function tvExport(f){try{const r=await buildExport(f);const u=URL.createObjectURL(b2blob(r.b64,r.mime));dl(u,r.name);setTimeout(()=>URL.revokeObjectURL(u),8000);toast('⬇ '+r.name)}catch(e){toast('❌ Export fail')}}
+/* phone ne export maanga: file banakar phone ko bhejo (Android TV me storage nahi hota) */
+async function doExport(c,f){
+ if(c===LCONN){tvExport(f);return}
+ c.send({t:'rec',s:'⏳ File ban rahi hai…',ms:6000});
+ try{const r=await buildExport(f);c.send({t:'file',name:r.name,mime:r.mime,b64:r.b64})}catch(e){c.send({t:'rec',s:'❌ Export fail hua',ms:3000})}}
+function saveProject(){tvExport('json')}
 async function openProject(f){try{const o=JSON.parse(await f.text());if(!o.pages||!o.pages.length)throw 0;pages=mapPages(o.pages);cur=clamp(o.cur|0,0,pages.length-1);save();updTop();requestRender(true,true);pages.forEach(p=>ensureImages(p).then(()=>requestRender(true)));toast('📂 Project खुल गया')}catch(e){toast('❌ File sahi nahi hai')}}
 async function addImageFile(f){try{const url=URL.createObjectURL(f),im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url});
  const s=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
@@ -412,6 +423,7 @@ function onTV(m){
  else if(m.t=='lock')applyLock(m.v);
  else if(m.t=='snap'){const im=new Image();im.onload=()=>{pbctx.drawImage(im,0,0,800,450);localInk.clear()};im.src=m.d}
  else if(m.t=='sel'){selInfo=m;updEdit()}
+ else if(m.t=='file')showFile(m)
  else if(SB.phoneMsg)SB.phoneMsg(m)}
 function phoneWS(){
  const id=sessionStorage.getItem('wb-pid')||nid();sessionStorage.setItem('wb-pid',id);let ws,closed=false;
@@ -427,6 +439,13 @@ function phonePeer(){
   conn.on('open',()=>{$('st').textContent='✅ Connected '+code;if(!hb)hb=setInterval(()=>send({t:'ping'}),5000)});
   conn.on('data',onTV);conn.on('close',()=>{$('st').textContent='⚠️ Reconnecting…';setTimeout(connect,2000)});conn.on('error',()=>setTimeout(connect,2500))}
  mk();return{send:m=>{if(conn&&conn.open&&conn.send)conn.send(m)}}}
+let _file=null;
+function showFile(m){try{_file=new File([b2blob(m.b64,m.mime)],m.name,{type:m.mime})}catch(e){_file=b2blob(m.b64,m.mime);_file.name=m.name}
+ $('fbName').textContent='✅ '+m.name+' ('+Math.max(1,Math.round(_file.size/1024))+' KB)';
+ let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[_file]}))}catch(e){}
+ $('fbShare').style.display=can?'':'none';$('fileBox').style.display='flex'}
+function fileSave(){const u=URL.createObjectURL(_file);dl(u,_file.name);setTimeout(()=>URL.revokeObjectURL(u),10000)}
+function fileShare(){navigator.share({files:[_file],title:_file.name}).catch(()=>{})}
 function applyLock(v){padLocked=v;$('padwrap').style.opacity=v?.5:1}
 
 /* ---------- unified send ---------- */
@@ -521,6 +540,7 @@ function buildBar(){
   <button onclick="send({t:'prev'})">◀</button><button onclick="send({t:'next'})">▶</button><button onclick="send({t:'newpage'})">➕Page</button><button onclick="send({t:'dupage'})">⧉Page</button>
   <button onclick="if(confirm('यह page हटाएँ?'))send({t:'delpage'})">🗑Page</button>
   <select id="bg" onchange="send({t:'bg',v:this.value})"><option value="white">White</option><option value="black">Black</option><option value="green">Green board</option><option value="cream">Cream</option><option value="grid">Grid</option><option value="ruled">Ruled</option><option value="dots">Dots</option><option value="graph">Graph</option></select>
+  <button class="on" onclick="send({t:'export',f:'pdf'})" title="Saare pages ka PDF phone me">📄 PDF→Phone</button><button class="on" onclick="send({t:'export',f:'png'})" title="Is page ki image phone me">🖼 PNG→Phone</button><button onclick="send({t:'export',f:'json'})" title="Project file phone me">💾 Project→Phone</button>
   <button onclick="toggleFS()">⛶</button>`);
  const st=document.createElement('span');st.id='st';st.textContent='...';$('tabs').appendChild(st);
  $('imgF').onchange=e=>{[...e.target.files].forEach(addImageFile);e.target.value=''};$('camF').onchange=$('imgF').onchange;
