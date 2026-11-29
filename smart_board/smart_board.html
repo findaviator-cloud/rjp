@@ -9,6 +9,8 @@
 <script src="lib/qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
+button,select,input,label{touch-action:manipulation}
 html,body{height:100%}
 body{margin:0;font-family:system-ui,"Noto Sans Devanagari",sans-serif;background:#111;color:#fff;overflow:hidden;overscroll-behavior:none}
 button,select{font-size:16px;padding:9px 11px;border:0;border-radius:10px;background:#2b2f3a;color:#fff;font-family:inherit;min-height:42px;cursor:pointer;white-space:nowrap}
@@ -80,6 +82,8 @@ input[type=range]{width:110px}
 <input type="file" id="openF" accept=".json,application/json" style="display:none">
 
 <script>
+['gesturestart','gesturechange','gestureend','dblclick'].forEach(e=>document.addEventListener(e,ev=>{if(!/INPUT|TEXTAREA/.test((ev.target||{}).tagName||''))ev.preventDefault()},{passive:false}));
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
 /* ================= CORE ================= */
 const W=1600,H=900,PFX='smartwb-';
 const $=id=>document.getElementById(id);
@@ -171,7 +175,7 @@ function drawItem(ctx,i,bg){
  if(i.tool=='shape'){const s=shapeFromPts(i.shape,i.pts[0],i.pts[i.pts.length-1],i.color,i.size,i.fill);if(s)drawShape(ctx,s,bg);return}
  const p=i.pts;if(!p.length)return;
  ctx.save();ctx.lineCap=ctx.lineJoin='round';
- ctx.globalAlpha=i.tool=='hi'?0.35:1;ctx.lineWidth=i.tool=='hi'?i.size*4:(i.tool=='eraser'?i.size*5:i.size);
+ ctx.globalAlpha=i.tool=='hi'?0.35:1;ctx.lineWidth=i.tool=='hi'?i.size*4:(i.tool=='eraser'?(i.ed?i.size:i.size*5):i.size);
  if(i.tool=='eraser'){ctx.globalCompositeOperation='destination-out';ctx.strokeStyle='#000'}else ctx.strokeStyle=inkColor(i.color,bg);
  ctx.beginPath();ctx.moveTo(p[0][0]*W,p[0][1]*H);
  for(let n=1;n<p.length-1;n++){const mx=(p[n][0]+p[n+1][0])/2*W,my=(p[n][1]+p[n+1][1])/2*H;ctx.quadraticCurveTo(p[n][0]*W,p[n][1]*H,mx,my)}
@@ -290,12 +294,15 @@ function onMsg(c,m){
  switch(m.t){
  case 'ss':
   if(m.tool=='laser'){u.laser=true;lasers[uk]=[{x:m.p[0]*W,y:m.p[1]*H,t:performance.now()}];dirty=false;snap=false;break}
-  live[uk]={k:'s',tool:m.tool,color:m.color,size:m.size,shape:m.shape,fill:m.fill,pts:[m.p],t0:Date.now()};dirty=false;break;
+  if(m.tool=='oerase'){u.oe=true;u.oh=false;objErase(pg,u,[m.p]);break}
+  live[uk]={k:'s',tool:m.tool,color:m.color,size:m.size,ed:m.ed,shape:m.shape,fill:m.fill,pts:[m.p],t0:Date.now()};dirty=false;break;
  case 'sp':
   if(u.laser){(lasers[uk]=lasers[uk]||[]).push(...m.p.map(p=>({x:p[0]*W,y:p[1]*H,t:performance.now()})));snap=false}
+  else if(u.oe){objErase(pg,u,m.p);break}
   else if(live[uk])live[uk].pts.push(...m.p);
   dirty=false;break;
  case 'se':{
+  if(u.oe){u.oe=false;u.oh=false;save();dirty=false;break}
   if(u.laser){u.laser=false;dirty=false;snap=false;break}
   const L=live[uk];if(!L){dirty=false;break}delete live[uk];
   if(L.tool=='shape'){const s=shapeFromPts(L.shape,L.pts[0],L.pts[L.pts.length-1],L.color,L.size,L.fill);if(s){hist(pg);pg.items.push(s)}}
@@ -338,6 +345,15 @@ function onMsg(c,m){
  if(m.t!='sp')updTop();
  const info=cur+'/'+pages.length+'/'+locked;if(info!=lastInfo){lastInfo=info;conns.forEach(x=>x.send({t:'page',page:cur,total:pages.length}))}
  requestRender(dirty,snap)}
+function hitErase(i,x,y){
+ if(i.k=='s')return hitItem(i,x,y);
+ if(i.k=='sh'&&!i.fill&&!LINEY.has(i.type)){const g=geom(i),dx=x-g.cx,dy=y-g.cy,c=Math.cos(-g.rot),s=Math.sin(-g.rot),lx=dx*c-dy*s,ly=dx*s+dy*c,m=Math.max(18,(i.lw||4)+10);
+  return hitItem(i,x,y)&&(Math.abs(lx)>g.hw-m||Math.abs(ly)>g.hh-m)}
+ return hitItem(i,x,y)}
+function objErase(pg,u,pts){
+ for(const p of pts){const x=p[0]*W,y=p[1]*H;
+  for(let n=pg.items.length-1;n>=0;n--)if(hitErase(pg.items[n],x,y)){if(!u.oh){hist(pg);u.oh=true}pg.items.splice(n,1);if(u.sel)u.sel=null;break}}
+ requestRender(true,true)}
 function addText(pg,m){
  const it={id:nid(),k:'t',text:String(m.text).slice(0,2000),color:m.color||'#000000',size:m.size||56,x:0,y:0,rot:0};
  if(m.style&&m.style!='plain'&&SB.styles&&SB.styles[m.style]){it.fancy=true;it.style=m.style;it.size=Math.max(m.size||0,110)}
@@ -366,6 +382,7 @@ function doRender(){
  bgFill(tvctx,pg.bg);
  const lv=Object.values(live);
  if(lv.length){_tmpc.clearRect(0,0,W,H);_tmpc.drawImage(_layer,0,0);lv.forEach(s=>drawItem(_tmpc,s,pg.bg));tvctx.drawImage(_tmp,0,0)}else tvctx.drawImage(_layer,0,0);
+ lv.forEach(L=>{if(L.tool=='eraser'){const q=L.pts[L.pts.length-1],r=(L.ed?L.size:L.size*5)/2;tvctx.save();tvctx.lineWidth=3;tvctx.strokeStyle='#000';tvctx.beginPath();tvctx.arc(q[0]*W,q[1]*H,r,0,7);tvctx.stroke();tvctx.lineWidth=1.5;tvctx.strokeStyle='#fff';tvctx.beginPath();tvctx.arc(q[0]*W,q[1]*H,r,0,7);tvctx.stroke();tvctx.restore()}});
  Object.keys(users).forEach(k=>{const u=users[k];if(u.sel){const it=pg.items.find(i=>i.id==u.sel);if(it)drawSel(tvctx,it,u.col)}});
  const now=performance.now();let anyLaser=false;
  Object.keys(lasers).forEach(k=>{const L=lasers[k];if(!L.length)return;const last=L[L.length-1],age=now-last.t;
@@ -456,17 +473,19 @@ SB.send=send;
 
 /* phone: local ink overlay (jab tak TV ka snapshot na aaye) */
 const localInk={cur:null,ended:true,
- begin(m){this.cur={...m,pts:[m.p]};this.ended=false},
+ begin(m){this.cur={...m,pts:[m.p]};this.ended=false;if(m.tool=='eraser')this.redraw()},
  move(pts){const c=this.cur;if(!c)return;c.pts.push(...pts);
-  if(c.tool=='shape'){this.redraw();return}
-  if(c.tool=='laser'||c.tool=='sel')return;
+  if(c.tool=='shape'||c.tool=='eraser'){this.redraw();return}
+  if(c.tool=='laser'||c.tool=='sel'||c.tool=='oerase')return;
   const n=c.pts.length,a=c.pts[Math.max(0,n-pts.length-1)];pctx.save();pctx.lineCap=pctx.lineJoin='round';
-  pctx.globalAlpha=c.tool=='hi'?.35:(c.tool=='eraser'?.5:1);pctx.lineWidth=c.tool=='hi'?c.size*4:c.tool=='eraser'?c.size*5:c.size;pctx.strokeStyle=c.tool=='eraser'?'#999':c.color;
+  pctx.globalAlpha=c.tool=='hi'?.35:1;pctx.lineWidth=c.tool=='hi'?c.size*4:c.size;pctx.strokeStyle=c.color;
   pctx.beginPath();pctx.moveTo(a[0]*W,a[1]*H);pts.forEach(p=>pctx.lineTo(p[0]*W,p[1]*H));pctx.stroke();pctx.restore()},
  redraw(){const c=this.cur;pctx.clearRect(0,0,W,H);if(!c)return;
   if(c.tool=='shape'){const s=shapeFromPts(c.shape,c.pts[0],c.pts[c.pts.length-1],c.color,c.size,c.fill);if(s)drawShape(pctx,s,'white')}
-  else if(c.tool=='pen'||c.tool=='hi'||c.tool=='eraser'){const o=document.createElement('canvas');/* simple replay */pctx.save();pctx.lineCap=pctx.lineJoin='round';pctx.globalAlpha=c.tool=='hi'?.35:(c.tool=='eraser'?.5:1);pctx.lineWidth=c.tool=='hi'?c.size*4:c.tool=='eraser'?c.size*5:c.size;pctx.strokeStyle=c.tool=='eraser'?'#999':c.color;pctx.beginPath();c.pts.forEach((p,n)=>n?pctx.lineTo(p[0]*W,p[1]*H):pctx.moveTo(p[0]*W,p[1]*H));pctx.stroke();pctx.restore()}},
- end(){this.ended=true},
+  else if(c.tool=='eraser'){const w=c.ed?c.size:c.size*5;pctx.save();pctx.lineCap=pctx.lineJoin='round';pctx.globalAlpha=.35;pctx.lineWidth=w;pctx.strokeStyle='#888';pctx.beginPath();c.pts.forEach((p,n)=>n?pctx.lineTo(p[0]*W,p[1]*H):pctx.moveTo(p[0]*W,p[1]*H));if(c.pts.length==1)pctx.lineTo(c.pts[0][0]*W+.1,c.pts[0][1]*H);pctx.stroke();
+   const q=c.pts[c.pts.length-1];pctx.globalAlpha=1;pctx.lineWidth=3;pctx.strokeStyle='#000';pctx.beginPath();pctx.arc(q[0]*W,q[1]*H,w/2,0,7);pctx.stroke();pctx.lineWidth=1.5;pctx.strokeStyle='#fff';pctx.beginPath();pctx.arc(q[0]*W,q[1]*H,w/2,0,7);pctx.stroke();pctx.restore()}
+  else if(c.tool=='pen'||c.tool=='hi'){pctx.save();pctx.lineCap=pctx.lineJoin='round';pctx.globalAlpha=c.tool=='hi'?.35:1;pctx.lineWidth=c.tool=='hi'?c.size*4:c.size;pctx.strokeStyle=c.color;pctx.beginPath();c.pts.forEach((p,n)=>n?pctx.lineTo(p[0]*W,p[1]*H):pctx.moveTo(p[0]*W,p[1]*H));pctx.stroke();pctx.restore()}},
+ end(){this.ended=true;if(this.cur&&this.cur.tool=='eraser'){this.cur=null;pctx.clearRect(0,0,W,H)}},
  clear(){if(this.cur&&!this.ended)this.redraw();else{pctx.clearRect(0,0,W,H);this.cur=null}}};
 
 /* ---------- pointer pad (phone + TV) ---------- */
@@ -480,8 +499,8 @@ function attachPad(cv,o){
   if(tool=='sel'){selMode=true;if(P.size==1){last=pos(e);o.emit({t:'selstart',p:last})}else if(P.size==2){gest=g2();last=null}return}
   if(P.size>1||drawing!==null)return;selMode=false;
   drawing=e.pointerId;const p=pos(e);
-  const sz=+$('sz').value*(e.pressure&&e.pointerType=='pen'?e.pressure*2:1);
-  const m={t:'ss',p,tool,color:$('col').value,size:sz,shape:tool=='shape'?shapeType:undefined,fill:+$('fl').value};
+  const er=tool=='eraser',sz=er?+$('esz').value:+$('sz').value*(e.pressure&&e.pointerType=='pen'?e.pressure*2:1);
+  const m={t:'ss',p,tool,color:$('col').value,size:sz,ed:er?1:undefined,shape:tool=='shape'?shapeType:undefined,fill:+$('fl').value};
   o.emit(m);if(o.local)o.local.begin(m)});
  cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(selMode){
@@ -517,7 +536,7 @@ function buildBar(){
  const sw=['#000000','#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#ffffff'].map(c=>`<button class="sw" style="background:${c}" onclick="$('col').value='${c}'"></button>`).join('');
  const act=(t,f,tip)=>`<button class="sm" onclick="${f}" title="${tip||''}">${t}</button>`;
  addPanel('draw','✏️ Draw',`
-  <button data-tool="pen" class="on" onclick="setTool('pen')">✏️</button><button data-tool="hi" onclick="setTool('hi')">🖍</button><button data-tool="eraser" onclick="setTool('eraser')">🧽</button><button data-tool="laser" onclick="setTool('laser')" title="Laser pointer">🔴</button>
+  <button data-tool="pen" class="on" onclick="setTool('pen')">✏️</button><button data-tool="hi" onclick="setTool('hi')">🖍</button><button data-tool="eraser" onclick="setTool('eraser')" title="Eraser (Paint jaisa)">🧽</button><input type="range" id="esz" min="6" max="140" value="30" title="Eraser size"><button data-tool="oerase" onclick="setTool('oerase')" title="Poora stroke/shape/text mitao (chhuo)">⌫</button><button data-tool="laser" onclick="setTool('laser')" title="Laser pointer">🔴</button>
   <input type="color" id="col" value="#000000">${sw}<input type="range" id="sz" min="2" max="30" value="5">
   <button onclick="send({t:'undo'})">↩️</button><button onclick="send({t:'redo'})">↪️</button><button onclick="if(confirm('Page साफ़ करें?'))send({t:'clear'})">🗑</button>`);
  addPanel('shape','🔷 Shapes',SHAPES.map(s=>`<button data-tool="shape" data-shape="${s[0]}" title="${s[2]}" onclick="setTool('shape','${s[0]}')">${s[1]}</button>`).join('')+
