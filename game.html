@@ -284,7 +284,7 @@ const CLIP = { "अ": "q_a", "आ": "q_aa", "इ": "q_i", "ई": "q_ee", "उ": 
 const SAY  = { "अ": "अ से अनार", "आ": "आ से आम", "इ": "इ से इमली", "ई": "ई से ईख", "उ": "उ से उल्लू" };
 const audioEls = {};
 let actx = null, curEl = null;
-function ac() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} return actx; }
+function ac() { try { actx = actx || (function () { const AC = window.AudioContext || window.webkitAudioContext; try { return new AC({ latencyHint: "playback" }); } catch (e) { return new AC(); } })(); if (actx.state === "suspended") actx.resume(); } catch (e) {} return actx; }
 function tone(freqs, step, vol, type) {
   const c = ac(); if (!c) return;
   freqs.forEach((f, i) => {
@@ -352,7 +352,9 @@ function playClip(k, fallbackText) {
 // ---- awaaz ki line: ek ke baad ek (clip ya browser ki Hindi awaaz)
 let qFrz = false, qFrzT = 0, qRep = 0, vq = [], vbusy = false, vprio = 0, vtoken = 0, speaking = false, talkUntil = 0, anNode = null, anBuf = null;
 const anMap = {};
+const LIPSYNC = (function () { try { return window.matchMedia("(pointer:fine)").matches && !/TV|AFT|BRAVIA|SMART|Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
 function attachAn(el, key) {
+  if (!LIPSYNC) { anNode = null; return; }
   try { const c = ac(); if (!c) { anNode = null; return; } if (!anMap[key]) { const src = c.createMediaElementSource(el), a = c.createAnalyser(); a.fftSize = 256; src.connect(a); a.connect(c.destination); anMap[key] = a; } anNode = anMap[key]; anBuf = new Uint8Array(anNode.fftSize); } catch (e) { anNode = null; }
 }
 function stopVoice() { vtoken++; vq = []; vbusy = false; vprio = 0; speaking = false; anNode = null; try { if (curEl) { curEl.onended = null; curEl.pause(); } if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
