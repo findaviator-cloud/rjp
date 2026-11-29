@@ -1,0 +1,27 @@
+SMART BOARD (Phone -> TV)  — POORA OFFLINE
+==========================================
+Chalane ka tareeka (internet ki zarurat nahi):
+ 1. TV/Laptop par Node.js install hona chahiye (nodejs.org, ek baar).
+ 2. start.bat (Windows) ya start.sh (Mac/Linux) double-click karein, ya:  node server.js
+ 3. TV/Laptop par browser me  http://localhost:8080  kholein -> "TV par kholein".
+ 4. Phone ko usi WiFi / phone-hotspot se jodein, TV par dikhe QR ko scan karein
+    (ya terminal me dikhe  http://192.168.x.x:8080  ko phone me kholein aur Room Code daalein).
+ Port badalna ho:  PORT=9000 node server.js
+
+Features
+ - Pen, Highlighter, Eraser (asli), Laser pointer, Undo/Redo, Colors, Brush size
+ - Shapes: line, arrow, double arrow, rect, circle, triangle, star, heart, hex... (fill option)
+ - Shape snap: haath se circle/box/triangle/line banao -> saaf shape
+ - Select/Move: kisi bhi cheez ko chhuo, kheencho; 2 ungli se bada/chhota + ghumao; Copy, Delete, Color, Aage/Peeche
+ - Text edit, 11 Hindi fancy styles (Temple, Royal, Neon, Rainbow, Kesariya, Tiranga, Agni, Barf, Panna, Chrome, Chalk)
+ - Smart mode: haath se likho -> typed text (offline Tesseract: A-Z/0-9 aur Hindi). Auto mode: internet ho to Google
+ - Image upload / camera photo / drag-drop / paste (TV par)
+ - Stickers (ॐ 🛕 🪔 ✅ ❌ ...), Voice typing (sirf Chrome + internet)
+ - Pages: add, duplicate, delete, next/prev; Backgrounds: White, Black, Green board, Cream, Grid, Ruled, Dots, Graph
+ - Phone par TV ka live preview; kai phones ek saath; Draw Lock
+ - TV par seedha likhna (Tools button), keyboard: Ctrl+Z/Y, Delete, arrows, +/-, F
+ - Export PNG / PDF; Project save/open (.swb.json); auto-save (reload par bacha rehta hai)
+
+Dhyan dein
+ - Offline handwriting recognition saaf, bade akshar me behtar chalti hai (Tesseract ki seema).
+ - Bina server ke (file seedha kholne par) sirf internet-mode (PeerJS) chalega, offline recognition nahi.
