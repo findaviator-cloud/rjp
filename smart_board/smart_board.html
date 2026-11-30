@@ -8,57 +8,112 @@
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/qrcode.min.js"></script>
 <style>
+:root{--bg:#0d1020;--p1:rgba(27,31,56,.95);--p2:#252a4a;--line:#3a4170;--ac:#7c5cff;--ok:#22c55e;--tx:#f4f6ff;--mu:#a3abd0}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
-button,select,input,label{touch-action:manipulation}
-html,body{height:100%}
-body{margin:0;font-family:system-ui,"Noto Sans Devanagari",sans-serif;background:#111;color:#fff;overflow:hidden;overscroll-behavior:none}
-button,select{font-size:16px;padding:9px 11px;border:0;border-radius:10px;background:#2b2f3a;color:#fff;font-family:inherit;min-height:42px;cursor:pointer;white-space:nowrap}
-button:active{filter:brightness(1.3)}
-button.on{background:#2e7d32}
-button.sm{padding:6px 9px;min-height:34px;font-size:14px}
-.center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:14px;text-align:center;padding:16px}
+html,body{height:100%;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"Noto Sans Devanagari",system-ui,sans-serif;background:radial-gradient(1100px 700px at 15% -10%,#2a3270 0%,var(--bg) 58%);color:var(--tx);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button,select,input,label{touch-action:manipulation;font-family:inherit}
+button,select{font-size:15px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--p2);color:var(--tx);min-height:40px;cursor:pointer;white-space:nowrap}
+button:active{filter:brightness(1.3);transform:scale(.97)}
+button.on{background:linear-gradient(135deg,var(--ac),#4f8dff);border-color:transparent;box-shadow:0 4px 16px #7c5cff55;color:#fff}
+button.ok{background:linear-gradient(135deg,#16a34a,#22c55e);border-color:transparent;color:#fff}
+button.sm{padding:5px 11px;min-height:36px;font-size:14px}
 canvas{touch-action:none;display:block}
-#bar{background:#1b1e26;display:flex;flex-direction:column;gap:4px;padding:5px;user-select:none;-webkit-user-select:none}
-#tabs{display:flex;gap:5px;overflow-x:auto;align-items:center}
-#tabs button{background:#262a35;flex:0 0 auto}
-#tabs button.on{background:#3949ab}
-#panels .pn{display:none;gap:6px;overflow-x:auto;align-items:center;padding-bottom:2px}
-#panels .pn.on{display:flex}
-#panels .pn>*{flex:0 0 auto}
-#st{font-size:13px;padding:2px 8px;color:#9f9;white-space:nowrap}
-input[type=color]{height:42px;width:44px;border:0;padding:0;border-radius:8px;background:none}
-input[type=range]{width:110px}
-.sw{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid #555}
-#code{font-size:26px;padding:10px;text-align:center;border-radius:10px;border:0;width:210px;text-transform:uppercase;letter-spacing:4px}
-#padwrap{position:relative;margin:0 auto;background:#fff}
+.hint{font-size:13px;color:var(--mu);max-width:520px;line-height:1.5}
+.lbl{font-size:12px;color:var(--mu)}.w100{width:100%}
+.fld{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;min-width:0}.fld select{width:100%}
+/* home */
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:16px;text-align:center}
+.card{background:var(--p1);border:1px solid var(--line);border-radius:26px;padding:24px 22px;width:min(440px,94vw);display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 70px #000a}
+.logo{font-size:32px;font-weight:800;background:linear-gradient(90deg,#b39dff,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:var(--mu);font-size:15px;margin-top:-8px}
+.bigbtn{font-size:19px;padding:15px;border-radius:16px;font-weight:700;min-height:54px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:13px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+#code{font-size:30px;padding:14px;text-align:center;border-radius:16px;border:2px solid var(--line);background:#12162b;color:#fff;width:100%;text-transform:uppercase;letter-spacing:8px;font-weight:700;-webkit-user-select:text;user-select:text}
+#code::placeholder{letter-spacing:3px;font-size:18px;font-weight:400;color:#6b7399}
+/* phone */
+#ph{height:100%;display:flex;flex-direction:column}
+#topbar{display:flex;align-items:center;gap:8px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));flex:0 0 auto}
+#topbar .conn{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mu);min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#dot{width:10px;height:10px;border-radius:50%;background:#f59e0b;color:#f59e0b;box-shadow:0 0 9px currentColor;flex:0 0 auto}
+.pgnav{display:flex;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:2px;flex:0 0 auto}
+.pgnav button{min-height:34px;min-width:34px;padding:0 8px;border:0;background:transparent;font-size:20px;line-height:1}
+#pgl{min-width:44px;text-align:center;font-weight:700;font-size:14px}
+#padwrap{position:relative;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 10px 34px #000a;flex:0 0 auto}
 #padwrap canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-#tvInfo{position:fixed;top:8px;left:8px;background:#000b;padding:8px 12px;border-radius:12px;font-size:17px;z-index:5;max-width:280px;cursor:pointer;line-height:1.35}
+#padLock{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#000a;color:#fff;font-size:18px;z-index:2;pointer-events:none}
+#hintbox{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:8px 18px;color:var(--mu);font-size:14px;text-align:center;line-height:1.6}
+#ui{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;padding:0 8px 8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#subbar{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:7px 10px;min-height:52px;display:flex;align-items:center}
+.sbr{display:none;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;width:100%}
+.sbr.on{display:flex}.sbr::-webkit-scrollbar{display:none}.sbr>*{flex:0 0 auto}
+.sw{width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;border:2px solid #ffffff55}
+.sw.cur{outline:3px solid #fff;outline-offset:1px}
+input[type=color]{height:36px;width:40px;border:0;padding:0;border-radius:50%;background:none}
+input[type=range]{accent-color:var(--ac);width:110px}
+#szdot{display:inline-block;border-radius:50%;background:#000;min-width:6px;min-height:6px;border:1px solid #fff5}
+#dock{display:flex;gap:2px;background:var(--p1);border:1px solid var(--line);border-radius:22px;padding:5px;overflow-x:auto;scrollbar-width:none;box-shadow:0 10px 30px #0008}
+#dock::-webkit-scrollbar{display:none}
+#dock button{flex:1 0 54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 2px;border:0;background:transparent;min-height:56px;border-radius:16px;font-size:11px;color:var(--mu);box-shadow:none}
+#dock button i{font-style:normal;font-size:22px;line-height:1.15}
+#dock button.on{color:#fff;background:linear-gradient(135deg,var(--ac),#4f8dff);box-shadow:0 4px 14px #7c5cff66}
+#ph{overflow:hidden;width:100%;max-width:100vw}
+#ph.land{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+#ph.land #ui{display:contents}
+#ph.land #topbar{grid-column:2;grid-row:1;padding-left:4px}
+#ph.land #padwrap{grid-column:2;grid-row:2;align-self:center;justify-self:center}
+#ph.land #hintbox{display:none}
+#ph.land #subbar{grid-column:2;grid-row:3;margin:6px 8px 8px 4px;min-width:0;overflow:hidden}
+#ph.land #topbar{min-width:0}
+#ph.land #dock{grid-column:1;grid-row:1/4;flex-direction:column;width:66px;overflow-y:auto;overflow-x:hidden;margin:8px 0 8px 8px;padding:4px}
+#ph.land #dock button{flex:0 0 auto;width:100%;min-height:52px}
+/* sheet */
+#shScrim{position:fixed;inset:0;z-index:39;background:#0007;display:none}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#171b36;border:1px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;box-shadow:0 -20px 60px #000b;max-height:66vh;display:none;flex-direction:column}
+#sheet.show{display:flex;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+#shHead{display:flex;align-items:center;gap:6px;padding:12px 12px 6px;overflow-x:auto;scrollbar-width:none}
+#shHead button{flex:0 0 auto;border-radius:999px;min-height:38px}
+#shHead .x{margin-left:auto;width:40px;padding:0}
+#shBody{overflow-y:auto;padding:8px 12px max(18px,env(safe-area-inset-bottom))}
+.pn{display:none;gap:10px;flex-wrap:wrap;align-items:center}.pn.on{display:flex}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;width:100%}
+.grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 3px;min-height:68px;font-size:12px;white-space:normal;line-height:1.2}
+.grid button i{font-style:normal;font-size:25px;line-height:1.1}
+.grid button i.bgc{width:34px;height:26px;border-radius:6px;border:1px solid #fff5;font-size:14px;display:flex;align-items:center;justify-content:center;color:#889}
+#altStrip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--uih,150px) + 14px);z-index:35;display:none;gap:8px;align-items:center;background:#171b36f2;border:1px solid var(--line);padding:8px 12px;border-radius:18px;box-shadow:0 10px 30px #000a;max-width:96vw}
+#altStrip span{font-size:12px;color:var(--mu)}#altStrip button{min-width:48px;font-size:24px;padding:4px 10px}#altStrip button.cur{outline:2px solid var(--ac)}
+/* TV */
+#tvInfo{position:fixed;top:8px;left:8px;background:#000b;padding:8px 12px;border-radius:14px;font-size:17px;z-index:5;max-width:280px;cursor:pointer;line-height:1.35}
 #tvInfo .url{font-size:12px;opacity:.8;word-break:break-all}
-#tvBtns{position:fixed;bottom:8px;right:8px;display:flex;gap:6px;z-index:5;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
-#tv #bar{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9;border-radius:0 0 14px 14px;max-width:96vw;min-width:min(720px,96vw);display:none;opacity:.96}
-#tv #bar.show{display:flex}
-#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:24px;font-size:20px;z-index:30;display:none;max-width:90vw;text-align:center}
-#modal{position:fixed;inset:0;background:#000a;z-index:50;display:none;align-items:center;justify-content:center;padding:14px}
-#modal .box{background:#23272f;padding:16px;border-radius:16px;width:min(560px,96vw);display:flex;flex-direction:column;gap:10px}
-#modal textarea{font-size:22px;padding:10px;border-radius:10px;border:0;min-height:110px;font-family:inherit;resize:vertical}
+#tvBtns{position:fixed;top:8px;right:8px;display:flex;gap:6px;z-index:5;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
+body.tvmode #ui{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:min(900px,94vw);display:none;z-index:9;padding:0}
+body.tvmode #ui.show{display:flex}
+body.tvmode #hintbox{display:none}
+body.tvmode #sheet{left:50%;right:auto;transform:translateX(-50%);width:min(920px,96vw);animation:none}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000d;padding:10px 18px;border-radius:24px;font-size:19px;z-index:70;display:none;max-width:90vw;text-align:center}
+#modal{position:fixed;inset:0;background:#000a;z-index:80;display:none;align-items:center;justify-content:center;padding:14px}
+#modal .box{background:#1b2040;border:1px solid var(--line);padding:16px;border-radius:20px;width:min(560px,96vw);display:flex;flex-direction:column;gap:10px}
+#modal textarea{font-size:22px;padding:10px;border-radius:12px;border:2px solid var(--line);background:#10142a;color:#fff;min-height:110px;font-family:inherit;resize:vertical;-webkit-user-select:text;user-select:text}
 #modal .row{display:flex;gap:8px;justify-content:flex-end}
-.hint{font-size:13px;opacity:.75;max-width:520px}
 </style></head><body>
 
 <div id="home" class="center">
-<h2>📺 Smart Board</h2>
-<button onclick="startTV()" style="font-size:22px">TV पर खोलें (Host)</button>
-<div>या फ़ोन से जुड़ें:</div>
-<input id="code" placeholder="ROOM CODE" maxlength="6" autocomplete="off" autocapitalize="characters">
-<button onclick="startPhone()" style="font-size:22px">Phone से Connect</button>
-<div class="hint" id="homeHint"></div>
+<div class="card">
+ <div class="logo">📺 Smart Board</div>
+ <div class="tag">फ़ोन से लिखिए — TV पर दिखाइए</div>
+ <button class="bigbtn on" onclick="startTV()">📺 &nbsp;TV / Laptop पर खोलें</button>
+ <div class="or"><span>या फ़ोन से जुड़ें</span></div>
+ <input id="code" placeholder="ROOM CODE" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+ <button class="bigbtn ok" onclick="startPhone()">📱 &nbsp;फ़ोन से Connect करें</button>
+ <div class="hint" id="homeHint">TV पर दिखे 6-अक्षर का Room Code डालें, या TV का QR स्कैन करें।</div>
+</div>
 </div>
 
 <div id="tv" style="display:none">
 <div id="tvInfo" onclick="toggleInfo()"></div>
 <div id="tvBtns">
-<button id="bTvDraw" onclick="toggleTvBar()" title="TV पर सीधे लिखें">🖊 Tools</button>
+<button id="bTvDraw" onclick="toggleTvBar()" title="TV पर सीधे लिखें">🖊 टूल्स</button>
 <button onclick="tvExport('png')">PNG</button><button onclick="tvExport('pdf')">PDF</button>
 <button onclick="saveProject()" title="Project save">💾</button><button onclick="$('openF').click()" title="Project open">📂</button>
 <button id="lockB" onclick="toggleLock()">🔓 Draw ON</button>
@@ -68,12 +123,17 @@ input[type=range]{width:110px}
 </div>
 
 <div id="ph" style="display:none">
-<div id="bar">
-<div id="tabs"></div>
-<div id="panels"></div>
+<div id="topbar">
+ <div class="conn"><i id="dot"></i><span id="st">...</span></div>
+ <button id="smChip" class="sm on" style="display:none" onclick="openPanel('smart')">✨ Smart</button>
+ <div class="pgnav"><button onclick="send({t:'prev'})">‹</button><b id="pgl">1/1</b><button onclick="send({t:'next'})">›</button><button onclick="send({t:'newpage'})" title="नया पेज">＋</button></div>
 </div>
-<div id="padwrap"><canvas id="pb" width="800" height="450"></canvas><canvas id="pc" width="1600" height="900"></canvas></div>
+<div id="padwrap"><canvas id="pb" width="800" height="450"></canvas><canvas id="pc" width="1600" height="900"></canvas><div id="padLock">🔒 अभी लिखना बंद है</div></div>
+<div id="hintbox"><div><div id="hintTxt"></div><div style="margin-top:10px;opacity:.8">📱↻ फ़ोन को <b>आड़ा (landscape)</b> करें तो लिखने की जगह बड़ी हो जाती है</div></div></div>
+<div id="ui"><div id="subbar"></div><div id="dock"></div></div>
 </div>
+<div id="shScrim" onclick="closeSheet()"></div>
+<div id="sheet"><div id="shHead"><button class="x" onclick="closeSheet()">✕</button></div><div id="shBody"></div></div>
 <div id="toast"></div>
 <div id="fileBox" style="position:fixed;inset:0;background:#000a;z-index:60;display:none;align-items:center;justify-content:center;padding:14px"><div style="background:#23272f;padding:18px;border-radius:16px;width:min(420px,94vw);display:flex;flex-direction:column;gap:12px;text-align:center"><div id="fbName" style="font-size:18px"></div><div class="hint" style="margin:auto">File TV se aa gayi — apne phone me save ya share karein</div><button class="on" onclick="fileSave()">💾 Phone me Save</button><button id="fbShare" onclick="fileShare()">📤 Share (WhatsApp / Drive / Gmail)</button><button onclick="$('fileBox').style.display='none'">बंद करें</button></div></div>
 <div id="modal"><div class="box"><div id="mTitle" style="font-size:18px"></div><textarea id="mText"></textarea><div class="row"><button onclick="modalDone(null)">रद्द</button><button class="on" onclick="modalDone($('mText').value)">OK</button></div></div></div>
@@ -93,7 +153,7 @@ const COLORS=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00acc1'];
 const FONT_PLAIN='"Noto Sans Devanagari","Mukta",system-ui,sans-serif';
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 let _uid=0;const nid=()=>Date.now().toString(36)+(_uid++).toString(36)+Math.random().toString(36).slice(2,5);
-function show(id){['home','tv','ph'].forEach(x=>$(x).style.display=x==id?(id=='home'?'flex':'block'):'none')}
+function show(id){['home','tv','ph'].forEach(x=>$(x).style.display=x==id?'':'none')}
 function toast(m,ms=2200){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',ms)}
 SB.toast=toast;
 let _mres=null;
@@ -215,7 +275,7 @@ const wsBase=()=>(location.protocol=='https:'?'wss://':'ws://')+location.host+'/
 async function startTV(){
  role='tv';show('tv');await load();tvctx=$('tvc').getContext('2d');resizeTV();
  users.local={col:'#e91e63',name:'TV'};
- $('tv').appendChild($('bar'));buildBar();
+ document.body.classList.add('tvmode');$('tv').appendChild($('ui'));buildBar();
  localInfo=await detectLocal();
  code=sessionStorage.getItem('wb-code')||newCode();sessionStorage.setItem('wb-code',code);
  if(localInfo)hostWS();else hostPeer();
@@ -270,7 +330,7 @@ function updTop(){
 function resizeTV(){const c=$('tvc'),r=Math.min(innerWidth/W,innerHeight/H);c.style.width=W*r+'px';c.style.height=H*r+'px';c.style.margin=((innerHeight-H*r)/2)+'px auto 0'}
 function toggleLock(){locked=!locked;$('lockB').textContent=locked?'🔒 Draw OFF':'🔓 Draw ON';conns.forEach(c=>c.send({t:'lock',v:locked}))}
 function toggleFS(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
-function toggleTvBar(){tvBarOn=!tvBarOn;$('bar').classList.toggle('show',tvBarOn);$('bTvDraw').classList.toggle('on',tvBarOn);$('tvc').style.cursor=tvBarOn?'crosshair':'default'}
+function toggleTvBar(){tvBarOn=!tvBarOn;$('ui').classList.toggle('show',tvBarOn);if(!tvBarOn)closeSheet();$('bTvDraw').classList.toggle('on',tvBarOn);$('tvc').style.cursor=tvBarOn?'crosshair':'default'}
 async function keepAwake(){try{if(navigator.wakeLock){await navigator.wakeLock.request('screen');document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')navigator.wakeLock.request('screen').catch(()=>{})})}}catch(e){}}
 function tvKeys(e){if($('modal').style.display=='flex'||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;
  const k=e.key,L=m=>onMsg(LCONN,m);
@@ -433,10 +493,15 @@ async function startPhone(){
  localInfo=await detectLocal();
  plink=localInfo?phoneWS():phonePeer();
 }
-function sizePad(){const w=$('padwrap'),h=innerHeight-$('bar').offsetHeight,r=Math.min(innerWidth/W,h/H);w.style.width=W*r+'px';w.style.height=H*r+'px'}
+function sizePad(){const ph=$('ph'),land=innerWidth>innerHeight*1.05;ph.classList.toggle('land',land);
+ const w=$('padwrap'),tb=$('topbar').offsetHeight;let aw,ah;
+ if(land){aw=innerWidth-$('dock').offsetWidth-28;ah=innerHeight-tb-$('subbar').offsetHeight-22}
+ else{aw=innerWidth-16;ah=innerHeight-tb-$('ui').offsetHeight-10}
+ const r=Math.max(.1,Math.min(aw/W,ah/H));w.style.width=Math.floor(W*r)+'px';w.style.height=Math.floor(H*r)+'px';
+ document.documentElement.style.setProperty('--uih',(land?$('subbar').offsetHeight+8:$('ui').offsetHeight)+'px')}
 function onTV(m){
- if(m.t=='hello'){$('st').textContent='✅ '+code+' P'+(m.page+1)+'/'+m.total;applyLock(m.locked)}
- else if(m.t=='page')$('st').textContent='✅ '+code+' P'+(m.page+1)+'/'+m.total;
+ if(m.t=='hello'){$('st').textContent='✅ जुड़ा हुआ · '+code;pgUp(m);applyLock(m.locked)}
+ else if(m.t=='page'){$('st').textContent='✅ जुड़ा हुआ · '+code;pgUp(m)}
  else if(m.t=='lock')applyLock(m.v);
  else if(m.t=='snap'){const im=new Image();im.onload=()=>{pbctx.drawImage(im,0,0,800,450);localInk.clear()};im.src=m.d}
  else if(m.t=='sel'){selInfo=m;updEdit()}
@@ -463,7 +528,8 @@ function showFile(m){try{_file=new File([b2blob(m.b64,m.mime)],m.name,{type:m.mi
  $('fbShare').style.display=can?'':'none';$('fileBox').style.display='flex'}
 function fileSave(){const u=URL.createObjectURL(_file);dl(u,_file.name);setTimeout(()=>URL.revokeObjectURL(u),10000)}
 function fileShare(){navigator.share({files:[_file],title:_file.name}).catch(()=>{})}
-function applyLock(v){padLocked=v;$('padwrap').style.opacity=v?.5:1}
+const pgUp=m=>{const e=$('pgl');if(e)e.textContent=(m.page+1)+'/'+m.total};
+function applyLock(v){padLocked=v;$('padLock').style.display=v?'flex':'none'}
 
 /* ---------- unified send ---------- */
 function send(m){
@@ -516,55 +582,69 @@ function attachPad(cv,o){
  cv.addEventListener('contextmenu',e=>e.preventDefault())}
 
 /* ================= BAR / UI ================= */
-let _barBuilt=false;
-function addPanel(id,label,html){const b=document.createElement('button');b.textContent=label;b.dataset.p=id;b.onclick=()=>openPanel(id);$('tabs').appendChild(b);
- const d=document.createElement('div');d.className='pn';d.id='pn-'+id;d.innerHTML=html||'';$('panels').appendChild(d);return d}
-function openPanel(id){[...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.p==id));[...$('panels').children].forEach(d=>d.classList.toggle('on',d.id=='pn-'+id));if(role=='phone')setTimeout(sizePad,0)}
-SB.addPanel=addPanel;SB.openPanel=openPanel;
+let _barBuilt=false,lastPanel='add',smartOn=false;
+const DOCK=[['pen','✏️','कलम'],['hi','🖍','मार्कर'],['eraser','🧽','मिटाओ'],['sel','👆','चुनो'],['shape','🔷','आकार'],['text','Aa','लिखो'],['smart','✨','स्मार्ट'],['laser','🔴','लेज़र'],['undo','↩️','पीछे'],['redo','↪️','आगे'],['more','☰','और']];
+const TOOLK=['pen','hi','eraser','sel','shape','laser'];
+const HINTS={pen:'✏️ उंगली या स्टाइलस से लिखिए — TV पर तुरंत दिखेगा',hi:'🖍 मार्कर: पारदर्शी रंग से हाइलाइट करें',eraser:'🧽 मिटाओ: जहाँ फेरेंगे वहीं का हिस्सा मिटेगा (साइज़ नीचे बदलें)',oerase:'⌫ किसी लाइन/आकार/टेक्स्ट को छुएँ — वह पूरा हट जाएगा',sel:'👆 किसी चीज़ को छुएँ, खींचें · 2 उंगली से बड़ा/छोटा और घुमाएँ',shape:'🔷 उंगली खींचकर आकार बनाइए',laser:'🔴 उंगली घुमाइए — TV पर लाल बिंदु दिखेगा'};
+function dockClick(k){
+ if(k=='text')return newText();
+ if(k=='smart'){const b=$('bSm');if(b)b.click();return}
+ if(k=='undo')return send({t:'undo'});if(k=='redo')return send({t:'redo'});
+ if(k=='more')return openPanel(lastPanel);
+ setTool(k);if(k=='shape')openPanel('shape')}
+function addPanel(id,label,html){const b=document.createElement('button');b.textContent=label;b.dataset.p=id;b.onclick=()=>openPanel(id);$('shHead').insertBefore(b,$('shHead').querySelector('.x'));
+ const d=document.createElement('div');d.className='pn';d.id='pn-'+id;d.innerHTML=html||'';$('shBody').appendChild(d);return d}
+function openPanel(id){lastPanel=id;$('shHead').querySelectorAll('button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p==id));[...$('shBody').children].forEach(d=>d.classList.toggle('on',d.id=='pn-'+id));$('sheet').classList.add('show');$('shScrim').style.display='block'}
+function closeSheet(){$('sheet').classList.remove('show');$('shScrim').style.display='none'}
+SB.addPanel=addPanel;SB.openPanel=openPanel;SB.closeSheet=closeSheet;
+const ROWS={pen:'ink',hi:'ink',shape:'ink',eraser:'erase',oerase:'erase',sel:'sel',laser:'laser'};
 function setTool(t,s){tool=t;if(s)shapeType=s;
- document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool==t&&(t!='shape'||b.dataset.shape==shapeType||!b.dataset.shape)));
+ document.querySelectorAll('#dock [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool==t||(b.dataset.tool=='eraser'&&t=='oerase')));
+ document.querySelectorAll('#subbar [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool==t));
  document.querySelectorAll('[data-shape]').forEach(b=>b.classList.toggle('on',t=='shape'&&b.dataset.shape==shapeType));
- if(role=='tv'&&t!='sel'){const u=users.local;if(u)u.sel=null}}
+ document.querySelectorAll('#subbar .sbr').forEach(r=>r.classList.toggle('on',r.id=='sb-'+(ROWS[t]||'ink')));
+ const sc=$('shChip'),fw=$('flWrap');if(sc){const sh=SHAPES.find(x=>x[0]==shapeType);sc.textContent=sh?sh[1]+' '+sh[2]+' ▾':'';sc.style.display=t=='shape'?'':'none'}if(fw)fw.style.display=t=='shape'?'':'none';
+ const h=$('hintTxt');if(h)h.textContent=HINTS[t]||'';
+ if(role=='tv'&&t!='sel'){const u=users.local;if(u)u.sel=null}
+ if(role=='phone')setTimeout(sizePad,0)}
 SB.setTool=setTool;
-function updEdit(){const has=!!selInfo.has;document.querySelectorAll('#pn-edit [data-need]').forEach(b=>{const n=b.dataset.need;b.style.opacity=(has&&(n=='any'||(n=='t'&&selInfo.k=='t')||(n=='sh'&&selInfo.k=='sh')))?1:.4})}
-async function editText(){if(selInfo.k!='t'){toast('पहले text चुनें (👆 Select)');return}const t=await askText('Text बदलें',selInfo.text||'');if(t)send({t:'upd',patch:{text:t}})}
+function setColor(c){$('col').value=c;document.querySelectorAll('#subbar .sw').forEach(b=>b.classList.toggle('cur',b.dataset.c==c));szPrev()}
+function szPrev(){const d=$('szdot');if(!d)return;const v=+$('sz').value;d.style.width=d.style.height=Math.max(6,Math.min(30,v))+'px';d.style.background=$('col').value}
+SB.smartUI=on=>{smartOn=on;const b=document.querySelector('#dock [data-k=smart]');if(b)b.classList.toggle('on',on);const c=$('smChip');if(c)c.style.display=on?'':'none'};
+function updEdit(){const has=!!selInfo.has;document.querySelectorAll('#sb-sel [data-need]').forEach(b=>{const n=b.dataset.need;b.style.opacity=(has&&(n=='any'||(n=='t'&&selInfo.k=='t')||(n=='sh'&&selInfo.k=='sh')))?1:.35});const h=$('selHint');if(h)h.textContent=has?'चुना हुआ: '+({t:'टेक्स्ट',sh:'आकार',im:'फोटो',s:'लाइन'}[selInfo.k]||''):'किसी चीज़ को छुएँ · 2 उंगली से बड़ा/घुमाएँ'}
+async function editText(){if(selInfo.k!='t'){toast('पहले text चुनें (👆 चुनो)');return}const t=await askText('Text बदलें',selInfo.text||'');if(t)send({t:'upd',patch:{text:t}})}
 async function newText(){const t=await askText('Text लिखें','');if(t)emitText(t,56)}
 function emitText(t,size){send({t:'text',text:t,color:$('col').value,size:size||56,style:SB.textStyle()})}
 const STICK=['ॐ','🛕','🪔','🙏','🚩','⭐','✅','❌','❤️','👍','😀','➕','➖','✖️','➗','=','→'];
+const BGS=[['white','','सफ़ेद','#ffffff'],['black','','काला','#111111'],['green','','हरा बोर्ड','#1f4d3a'],['cream','','क्रीम','#fdf6e3'],['grid','▦','ग्रिड','#ffffff'],['ruled','☰','लाइन','#ffffff'],['dots','⁙','डॉट','#ffffff'],['graph','▩','ग्राफ','#ffffff']];
 function buildBar(){
  if(_barBuilt)return;_barBuilt=true;
- const sw=['#000000','#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#ffffff'].map(c=>`<button class="sw" style="background:${c}" onclick="$('col').value='${c}'"></button>`).join('');
- const act=(t,f,tip)=>`<button class="sm" onclick="${f}" title="${tip||''}">${t}</button>`;
- addPanel('draw','✏️ Draw',`
-  <button data-tool="pen" class="on" onclick="setTool('pen')">✏️</button><button data-tool="hi" onclick="setTool('hi')">🖍</button><button data-tool="eraser" onclick="setTool('eraser')" title="Eraser (Paint jaisa)">🧽</button><input type="range" id="esz" min="6" max="140" value="30" title="Eraser size"><button data-tool="oerase" onclick="setTool('oerase')" title="Poora stroke/shape/text mitao (chhuo)">⌫</button><button data-tool="laser" onclick="setTool('laser')" title="Laser pointer">🔴</button>
-  <input type="color" id="col" value="#000000">${sw}<input type="range" id="sz" min="2" max="30" value="5">
-  <button onclick="send({t:'undo'})">↩️</button><button onclick="send({t:'redo'})">↪️</button><button onclick="if(confirm('Page साफ़ करें?'))send({t:'clear'})">🗑</button>`);
- addPanel('shape','🔷 Shapes',SHAPES.map(s=>`<button data-tool="shape" data-shape="${s[0]}" title="${s[2]}" onclick="setTool('shape','${s[0]}')">${s[1]}</button>`).join('')+
-  `<select id="fl" title="Fill"><option value="0">Fill: नहीं</option><option value="1">हल्का</option><option value="2">पूरा</option></select>`);
- addPanel('edit','👆 Edit',`
-  <button data-tool="sel" onclick="setTool('sel');toast('Shape/Text/Image ko chhuyein, kheenchein; 2 ungli se bada/ghumayein')">👆 Select</button>
-  <button data-need="any" onclick="send({t:'dup'})">⧉</button><button data-need="any" onclick="send({t:'del'})">🗑</button>
-  <button data-need="any" onclick="send({t:'sc',f:1.15});send({t:'selend'})">A+</button><button data-need="any" onclick="send({t:'sc',f:1/1.15});send({t:'selend'})">A−</button>
-  <button data-need="any" onclick="send({t:'rt',a:-.2618});send({t:'selend'})">↺</button><button data-need="any" onclick="send({t:'rt',a:.2618});send({t:'selend'})">↻</button>
-  <button data-need="any" onclick="send({t:'z',v:1})">⬆</button><button data-need="any" onclick="send({t:'z',v:-1})">⬇</button>
-  <button data-need="t" onclick="editText()">✎ Text</button>
-  <button data-need="any" onclick="send({t:'upd',patch:{color:$('col').value}})">🎨 Color</button>
-  <select id="edF" data-need="sh" onchange="send({t:'upd',patch:{fill:+this.value}})"><option value="0">Fill: नहीं</option><option value="1">हल्का</option><option value="2">पूरा</option></select>
-  <select id="edS" data-need="t" onchange="send({t:'upd',patch:{style:this.value}});this.selectedIndex=0"><option>Style…</option><option value="plain">Plain</option></select>`);
- addPanel('add','➕ Add',`
-  <button onclick="newText()">Aa</button><button id="mic" onclick="toggleMic()">🎤</button>
-  <select id="lang"><option value="hi-IN">हिंदी</option><option value="en-IN">English</option></select>
-  <button onclick="$('camF').click()">📷</button><button onclick="$('imgF').click()">🖼</button>`+STICK.map(s=>`<button onclick="emitSticker('${s}')">${s}</button>`).join(''));
- addPanel('page','📄 Page',`
-  <button onclick="send({t:'prev'})">◀</button><button onclick="send({t:'next'})">▶</button><button onclick="send({t:'newpage'})">➕Page</button><button onclick="send({t:'dupage'})">⧉Page</button>
-  <button onclick="if(confirm('यह page हटाएँ?'))send({t:'delpage'})">🗑Page</button>
-  <select id="bg" onchange="send({t:'bg',v:this.value})"><option value="white">White</option><option value="black">Black</option><option value="green">Green board</option><option value="cream">Cream</option><option value="grid">Grid</option><option value="ruled">Ruled</option><option value="dots">Dots</option><option value="graph">Graph</option></select>
-  <button class="on" onclick="send({t:'export',f:'pdf'})" title="Saare pages ka PDF phone me">📄 PDF→Phone</button><button class="on" onclick="send({t:'export',f:'png'})" title="Is page ki image phone me">🖼 PNG→Phone</button><button onclick="send({t:'export',f:'json'})" title="Project file phone me">💾 Project→Phone</button>
-  <button onclick="toggleFS()">⛶</button>`);
- const st=document.createElement('span');st.id='st';st.textContent='...';$('tabs').appendChild(st);
+ $('dock').innerHTML=DOCK.map(d=>`<button data-k="${d[0]}"${TOOLK.includes(d[0])?` data-tool="${d[0]}"`:''} onclick="dockClick('${d[0]}')"><i>${d[1]}</i>${d[2]}</button>`).join('');
+ const COLS=['#000000','#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#ffffff'];
+ const nb=(t,f,need)=>`<button class="sm" data-need="${need||'any'}" onclick="${f}">${t}</button>`;
+ $('subbar').innerHTML=`
+  <div class="sbr on" id="sb-ink"><input type="color" id="col" value="#000000" oninput="setColor(this.value)" title="रंग">${COLS.map(c=>`<button class="sw" data-c="${c}" style="background:${c}" onclick="setColor('${c}')"></button>`).join('')}<span class="lbl">मोटाई</span><input type="range" id="sz" min="2" max="40" value="6" oninput="szPrev()"><i id="szdot"></i><button id="shChip" class="sm" onclick="openPanel('shape')" style="display:none"></button><span id="flWrap" style="display:none"><select id="fl" title="अंदर का रंग"><option value="0">अंदर: खाली</option><option value="1">अंदर: हल्का</option><option value="2">अंदर: पूरा</option></select></span></div>
+  <div class="sbr" id="sb-erase"><button class="sm" data-tool="eraser" onclick="setTool('eraser')">🧽 हिस्सा</button><button class="sm" data-tool="oerase" onclick="setTool('oerase')">⌫ पूरा</button><span class="lbl">साइज़</span><input type="range" id="esz" min="6" max="140" value="30"><button class="sm" onclick="if(confirm('Page साफ़ करें?'))send({t:'clear'})">🗑 सब</button></div>
+  <div class="sbr" id="sb-sel"><span class="lbl" id="selHint">किसी चीज़ को छुएँ · 2 उंगली से बड़ा/घुमाएँ</span>
+   ${nb('⧉ कॉपी',"send({t:'dup'})")}${nb('🗑 हटाओ',"send({t:'del'})")}${nb('➕',"send({t:'sc',f:1.15});send({t:'selend'})")}${nb('➖',"send({t:'sc',f:1/1.15});send({t:'selend'})")}${nb('↺',"send({t:'rt',a:-.2618});send({t:'selend'})")}${nb('↻',"send({t:'rt',a:.2618});send({t:'selend'})")}${nb('⬆',"send({t:'z',v:1})")}${nb('⬇',"send({t:'z',v:-1})")}${nb('✎ बदलो',"editText()",'t')}${nb('🎨 रंग',"send({t:'upd',patch:{color:$('col').value}})")}
+   <select id="edF" data-need="sh" onchange="send({t:'upd',patch:{fill:+this.value}})"><option value="0">अंदर: खाली</option><option value="1">अंदर: हल्का</option><option value="2">अंदर: पूरा</option></select>
+   <select id="edS" data-need="t" onchange="send({t:'upd',patch:{style:this.value}});this.selectedIndex=0"><option>✨ स्टाइल…</option><option value="plain">Plain</option></select></div>
+  <div class="sbr" id="sb-laser"><span class="lbl">🔴 लेज़र पॉइंटर — उंगली घुमाइए, TV पर लाल बिंदु दिखेगा</span></div>`;
+ addPanel('shape','🔷 आकार',`<div class="grid">${SHAPES.map(s=>`<button data-shape="${s[0]}" onclick="setTool('shape','${s[0]}');closeSheet()"><i>${s[1]}</i>${s[2]}</button>`).join('')}</div>`);
+ addPanel('add','➕ जोड़ें',`
+  <div class="grid"><button onclick="closeSheet();newText()"><i>Aa</i>टाइप करें</button><button id="mic" onclick="toggleMic()"><i>🎤</i>बोलकर</button><button onclick="closeSheet();$('camF').click()"><i>📷</i>कैमरा</button><button onclick="closeSheet();$('imgF').click()"><i>🖼</i>फोटो</button></div>
+  <div class="w100" style="display:flex;gap:8px;align-items:center"><span class="lbl">बोलने की भाषा</span><select id="lang"><option value="hi-IN">हिंदी</option><option value="en-IN">English</option></select></div>
+  <div class="lbl w100">स्टिकर</div><div class="grid">${STICK.map(x=>`<button onclick="closeSheet();emitSticker('${x}')"><i>${x}</i></button>`).join('')}</div>`);
+ addPanel('page','📄 पेज',`
+  <div class="grid"><button onclick="send({t:'prev'})"><i>◀</i>पिछला</button><button onclick="send({t:'next'})"><i>▶</i>अगला</button><button onclick="send({t:'newpage'})"><i>➕</i>नया पेज</button><button onclick="send({t:'dupage'})"><i>⧉</i>कॉपी</button><button onclick="if(confirm('यह page हटाएँ?'))send({t:'delpage'})"><i>🗑</i>पेज हटाएँ</button><button onclick="toggleFS()"><i>⛶</i>Fullscreen</button></div>
+  <div class="lbl w100">पीछे का रंग / रेखाएँ</div>
+  <div class="grid">${BGS.map(b=>`<button onclick="send({t:'bg',v:'${b[0]}'})"><i class="bgc" style="background:${b[3]}">${b[1]}</i>${b[2]}</button>`).join('')}</div>
+  <div class="lbl w100">सेव करें (फ़ाइल फोन में आएगी)</div>
+  <div class="grid"><button class="ok" onclick="send({t:'export',f:'pdf'})"><i>📄</i>PDF</button><button class="ok" onclick="send({t:'export',f:'png'})"><i>🖼</i>PNG फोटो</button><button onclick="send({t:'export',f:'json'})"><i>💾</i>Project</button></div>`);
+ const st=$('st');if(st&&window.MutationObserver)new MutationObserver(()=>{const t=st.textContent,d=$('dot');d.style.background=/^✅/.test(t)?'#22c55e':/^⚠|Error/.test(t)?'#ef4444':'#f59e0b';d.style.color=d.style.background}).observe(st,{childList:true,characterData:true,subtree:true});
  $('imgF').onchange=e=>{[...e.target.files].forEach(addImageFile);e.target.value=''};$('camF').onchange=$('imgF').onchange;
  if(SB.onBar)SB.onBar();
- openPanel('draw');updEdit()}
+ setColor('#000000');setTool('pen');updEdit();if(role=='phone')setTimeout(sizePad,0)}
 function emitSticker(s){send({t:'text',text:s,color:$('col').value,size:150,style:'plain'})}
 function toggleMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('इस browser में Voice नहीं है (Chrome use करें). Voice ke liye internet bhi chahiye.');return}
  if(rec){rec.stop();rec=null;$('mic').classList.remove('on');return}
@@ -581,5 +661,7 @@ function toggleMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecog
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.ctrlKey&&$('modal').style.display=='flex')modalDone($('mText').value)});
 const q=new URLSearchParams(location.search).get('room');if(q){$('code').value=q.toUpperCase();if(q.trim().length>=6)addEventListener('load',()=>setTimeout(startPhone,150))}
 </script>
+<script src="lib/recog.js"></script>
+<script src="lib/glyphs.js"></script>
 <script src="smart_convert.js"></script>
 </body></html>

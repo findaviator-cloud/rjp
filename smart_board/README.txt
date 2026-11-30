@@ -14,7 +14,10 @@ Features
  - Shape snap: haath se circle/box/triangle/line banao -> saaf shape
  - Select/Move: kisi bhi cheez ko chhuo, kheencho; 2 ungli se bada/chhota + ghumao; Copy, Delete, Color, Aage/Peeche
  - Text edit, 11 Hindi fancy styles (Temple, Royal, Neon, Rainbow, Kesariya, Tiranga, Agni, Barf, Panna, Chrome, Chalk)
- - Smart mode: haath se likho -> typed text (offline Tesseract: A-Z/0-9 aur Hindi). Auto mode: internet ho to Google
+ - Smart mode (INSTANT, offline): haath se likho -> rukte hi typed text (~0.3-0.5s). Pehle turant wala local recogniser (A-Z, a-z, 0-9, hindi akshar),
+   shak ho to Google (Auto mode) ya Tesseract. Akshar-akshar likhne par shabd judta jaata hai; galat akshar ho to neeche aaye options par tap karke theek karein.
+   Sabse achhi pehchan: bade, saaf, alag-alag akshar. Hindi me ek-ek akshar (क ख ग...) likhein; poore shabd ke liye Auto (internet) behtar hai.
+ - Naya mobile design: neeche dock (कलम, मार्कर, मिटाओ, चुनो, आकार, लिखो, स्मार्ट...), upar rang/moti-patli, 'और' se sheet. Phone aada (landscape) karne par bada board
  - Image upload / camera photo / drag-drop / paste (TV par)
  - Stickers (ॐ 🛕 🪔 ✅ ❌ ...), Voice typing (sirf Chrome + internet)
  - Pages: add, duplicate, delete, next/prev; Backgrounds: White, Black, Green board, Cream, Grid, Ruled, Dots, Graph
