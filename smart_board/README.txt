@@ -28,3 +28,12 @@ Features
 Dhyan dein
  - Offline handwriting recognition saaf, bade akshar me behtar chalti hai (Tesseract ki seema).
  - Bina server ke (file seedha kholne par) sirf internet-mode (PeerJS) chalega, offline recognition nahi.
+
+==== v4 NAYA ====
+* "सब" (All) mode: Smart panel > Bhasha me "सब" chuniye. Hindi + English (CAPITAL/small) +
+  ank (0-9) + maths chinh (+ - × ÷ = ( ) etc.) + swar/matra sab ek hi board par pehchane jaate hain.
+  Ek hi line me mix likh sakte hain: "2+3=5", "2x3" -> "2×3", "HELLO", "नमस्ते".
+  Capital/small ka faisla akshar ki ooonchai se hota hai (barabar = CAPITAL, chhota = small).
+* Keyboard/voice se type kiya hua text ab Smart style (Hindi fancy style) me aata hai.
+  Panel me "Type style": Auto / Plain / koi ek style.
+* '=' ke do dandon ko ab ek chinh maana jaata hai; digits ke beech x -> ×, t -> +.

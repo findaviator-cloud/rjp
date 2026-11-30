@@ -56,20 +56,30 @@ function classify(strokes,set,opts){
  for(let k=0;k<K;k++){const t=T[sc[k].i];ref.push({ch:t.ch,d:greedy(C,t.c,step)})}
  ref.sort((a,b)=>a.d-b.d);
  const best={};ref.forEach(r=>{if(!(r.ch in best)||r.d<best[r.ch])best[r.ch]=r.d});
- const list=Object.keys(best).map(ch=>({ch,d:best[ch]})).sort((a,b)=>a.d-b.d);
+ const bias=opts&&opts.bias;
+ const list=Object.keys(best).map(ch=>({ch,d:best[ch]*(bias?bias(ch):1)})).sort((a,b)=>a.d-b.d);
  return{ch:list[0].ch,d1:list[0].d,d2:list[1]?list[1].d:list[0].d*3,alts:list.slice(0,4).map(o=>o.ch),list}}
 /* ---- segmentation: strokes -> rows -> chars ---- */
 function bbox(s){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;s.forEach(p=>{if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]});return{x0,y0,x1,y1,w:x1-x0,h:y1-y0,cx:(x0+x1)/2,cy:(y0+y1)/2}}
 function segment(strokes){
  const items=strokes.map(s=>({s,b:bbox(s)}));if(!items.length)return[];
  const hs=items.map(o=>o.b.h).sort((a,b)=>a-b),medH=Math.max(hs[Math.floor(hs.length*.75)]||1,1);
- // rows: strokes whose vertical ranges overlap (relative to the smaller one) share a row
- items.sort((a,b)=>a.b.cy-b.b.cy);const rows=[];
- items.forEach(o=>{let r=null;for(let k=rows.length-1;k>=0&&k>=rows.length-2;k--){const q=rows[k];
-   const ov=Math.min(o.b.y1,q.y1)-Math.max(o.b.y0,q.y0),mn=Math.min(Math.max(o.b.h,1),Math.max(q.h,1));
-   if(ov>=0.4*mn||(o.b.h<0.25*q.h&&ov>=0)){r=q;break}}
+ // rows: strokes whose vertical ranges overlap (or nearly touch) share a row
+ const H0=Math.max(medH,1);
+ items.sort((a,b)=>a.b.cy-b.b.cy);let rows=[];
+ items.forEach(o=>{let r=null;for(let k=rows.length-1;k>=0&&k>=rows.length-3;k--){const q=rows[k];
+   const ov=Math.min(o.b.y1,q.y1)-Math.max(o.b.y0,q.y0);
+   if(ov>=-0.12*H0){r=q;break}}
   if(r){r.items.push(o);r.y1=Math.max(r.y1,o.b.y1);r.y0=Math.min(r.y0,o.b.y0);r.h=r.y1-r.y0}
   else rows.push({items:[o],y0:o.b.y0,y1:o.b.y1,h:o.b.h})});
+ // flat strokes stacked & x-overlapping (= sign) belong together
+ const flat=items.filter(o=>o.b.h<0.25*Math.max(o.b.w,1));
+ const pairOf=new Map();flat.forEach(o=>flat.forEach(q=>{if(o!==q){const ox=Math.min(o.b.x1,q.b.x1)-Math.max(o.b.x0,q.b.x0),mw=Math.min(o.b.w,q.b.w),gap=Math.abs(o.b.cy-q.b.cy);
+  if(ox>=0.5*mw&&gap<=0.8*Math.max(o.b.w,q.b.w))pairOf.set(o,q)}}));
+ const rowOf=o=>rows.find(r=>r.items.includes(o));
+ pairOf.forEach((q,o)=>{const A=rowOf(o),B=rowOf(q);if(A&&B&&A!==B){A.items=A.items.concat(B.items);A.y0=Math.min(A.y0,B.y0);A.y1=Math.max(A.y1,B.y1);A.h=A.y1-A.y0;rows.splice(rows.indexOf(B),1)}});
+ for(let again=true;again;){again=false;rows.sort((a,b)=>a.y0-b.y0);
+  for(let i=0;i<rows.length-1;i++){const A=rows[i],B=rows[i+1];if(Math.min(A.y1,B.y1)-Math.max(A.y0,B.y0)>=-0.12*H0){A.items=A.items.concat(B.items);A.y0=Math.min(A.y0,B.y0);A.y1=Math.max(A.y1,B.y1);A.h=A.y1-A.y0;rows.splice(i+1,1);again=true;break}}}
  rows.sort((a,b)=>a.y0-b.y0);
  const out=[];
  rows.forEach((r,ri)=>{r.items.sort((a,b)=>a.b.x0-b.b.x0);
@@ -79,29 +89,47 @@ function segment(strokes){
   out.push({row:ri,chars,h:rh,y0:r.y0,y1:r.y1})});
  return out}
 /* ---- full recognition ---- */
-const CONF={en:'I1,O0,S5,B8,Z2,G6',enl:'l1,o0,s5,z2,g9'};
+const CONF={en:'I1,O0,S5,B8,Z2,G6',enl:'l1,o0,s5,z2,g9',all:'I1,l1,O0,o0,S5,s5,B8,Z2,z2,G6'};
+const CASEP='cC,oO,sS,uU,vV,wW,xX,zZ,kK,pP'.split(',');
+const isDev=ch=>/[ऀ-ॿ]/.test(ch),isAlnum=ch=>/^[A-Za-z0-9]$/.test(ch);
+/* returns {text,worst,minMargin,single,alts,rows} */
 function recognize(strokes,set,opts){
  opts=opts||{};const rows=segment(strokes);if(!rows.length)return null;
  const res=[];let worst=0,minMargin=9;
  rows.forEach((r,ri)=>{const row=[];
-  r.chars.forEach((c,ci)=>{const cl=classify(c.strokes,set,opts);if(!cl)return;worst=Math.max(worst,cl.d1);minMargin=Math.min(minMargin,cl.d2/Math.max(cl.d1,1e-6));
-   row.push({c,cl,ch:cl.ch})});
+  const rowH=Math.max(r.h,opts.refH||0);
+  r.chars.forEach((c,ci)=>{
+   const w=c.x1-c.x0,h=c.y1-c.y0,mx=Math.max(w,h);
+   // dot / comma
+   const multi=r.chars.length>1||rows.length>1;
+   if((multi&&mx<0.2*rowH)||(!multi&&mx<(opts.dotPx||45))){row.push({c,cl:{ch:'.',d1:0,d2:1e4,alts:['.',',']},ch:(h>1.6*w&&mx>0)?',':'.',dot:true});return}
+   const cl=classify(c.strokes,set,opts);if(!cl)return;worst=Math.max(worst,cl.d1);minMargin=Math.min(minMargin,cl.d2/Math.max(cl.d1,1e-6));
+   row.push({c,cl,ch:cl.ch,h})});
   // spaces
-  const chs=row.map(o=>o.c.y1-o.c.y0).sort((a,b)=>a-b),mh=chs[Math.floor(chs.length/2)]||1;
-  row.forEach((o,k)=>{o.sp=k>0&&(o.c.x0-row[k-1].c.x1)>0.6*mh});
+  const chs=row.filter(o=>!o.dot).map(o=>o.c.y1-o.c.y0).sort((a,b)=>a-b),mh=chs[Math.floor(chs.length/2)]||1;
+  row.forEach((o,k)=>{o.sp=k>0&&(o.c.x0-row[k-1].c.x1)>0.6*mh&&!o.dot});
+  // upper/lower case by relative height ("all" mode)
+  if(set=='all'&&row.length>=2){const L=row.filter(o=>!o.dot&&/^[A-Za-z]$/.test(o.ch));
+   if(L.length){const refH=Math.max(...L.map(o=>o.h||0),1),small=L.filter(o=>o.h<0.7*refH).length;
+    L.forEach(o=>{const up=o.ch.toUpperCase(),lo=o.ch.toLowerCase();
+     if(!small)o.ch=up;                       // sab barabar ऊँचाई => CAPITAL
+     else if(o.h<0.78*refH)o.ch=lo;           // chhota => small
+     else if(!'bdfhklt'.includes(lo))o.ch=up})}}
   // context correction (digits vs letters)
   if(row.length>=2&&CONF[set]){const pairs=CONF[set].split(',').map(p=>[p[0],p[1]]);const isD=ch=>/[0-9]/.test(ch);
    const amb=new Set();pairs.forEach(p=>{amb.add(p[0]);amb.add(p[1])});
-   const firm=row.filter(o=>!amb.has(o.ch));const nd=firm.filter(o=>isD(o.ch)).length,nl=firm.length-nd;
+   const firm=row.filter(o=>isAlnum(o.ch)&&!amb.has(o.ch));const nd=firm.filter(o=>isD(o.ch)).length,nl=firm.length-nd;
    if(firm.length&&(nd==0||nl==0)){const wantDigit=nd>0;
     row.forEach(o=>{pairs.forEach(([l,d])=>{if(wantDigit&&o.ch==l)o.ch=d;else if(!wantDigit&&o.ch==d)o.ch=l})})}}
+  if(set=='all')row.forEach((o,k)=>{if((o.ch=='x'||o.ch=='X')&&k>0&&k<row.length-1&&/[0-9]/.test(row[k-1].ch)&&/[0-9]/.test(row[k+1].ch))o.ch='×';else if((o.ch=='t'||o.ch=='T')&&k>0&&k<row.length-1&&/[0-9]/.test(row[k-1].ch)&&/[0-9]/.test(row[k+1].ch))o.ch='+'});
   res.push(row)});
  const text=res.map(row=>row.map((o,k)=>(o.sp?' ':'')+o.ch).join('')).join('\n');
  const single=res.length==1&&res[0].length==1;
  return{text,worst,minMargin,single,alts:single?res[0][0].cl.alts:null,rows:res}}
+function fixMath(t){return t.replace(/([0-9=+×])[Ss](?![A-Za-z])/g,'$15').replace(/([0-9])\s?[xX]\s?(?=[0-9])/g,'$1×').replace(/([0-9])\s?[tT]\s?(?=[0-9])/g,'$1+')}
 function ctxFix(prefix,ch,set){const P=CONF[set];if(!P||!prefix)return ch;const pairs=P.split(',').map(p=>[p[0],p[1]]),amb=new Set();pairs.forEach(p=>{amb.add(p[0]);amb.add(p[1])});
- const firm=[...prefix.replace(/\s/g,'')].filter(c=>!amb.has(c)),nd=firm.filter(c=>/[0-9]/.test(c)).length,nl=firm.length-nd;if(!firm.length||(nd&&nl))return ch;
+ const firm=[...prefix.replace(/\s/g,'')].filter(c=>/^[A-Za-z0-9]$/.test(c)&&!amb.has(c)),nd=firm.filter(c=>/[0-9]/.test(c)).length,nl=firm.length-nd;if(!firm.length||(nd&&nl))return ch;
  for(const[l,d]of pairs){if(nl&&ch==d)return l;if(nd&&ch==l)return d}return ch}
-const api={ctxFix,setN:n=>{N=n},cloudFrom,classify,segment,recognize,load,SETS,norm,rot,shear,N};
+const api={fixMath,ctxFix,setN:n=>{N=n},cloudFrom,classify,segment,recognize,load,SETS,norm,rot,shear,N};
 if(typeof module!='undefined'&&module.exports)module.exports=api;else root.SBRecog=api;
 })(typeof window!='undefined'?window:globalThis);

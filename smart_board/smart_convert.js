@@ -110,7 +110,7 @@ async function getWorker(lang){
  if(!window.Tesseract){if(!tessP)tessP=loadScript(BASE+'lib/tess/tesseract.min.js');await tessP}
  if(!workers[lang]){
   workers[lang]=(async()=>{
-   const w=await Tesseract.createWorker(lang=='hi'?'hin':'eng',1,{workerPath:BASE+'lib/tess/worker.min.js',corePath:BASE+'lib/tess',langPath:BASE+'lib/lang',gzip:true,workerBlobURL:true,logger:()=>{}});
+   const w=await Tesseract.createWorker(lang=='hi'?'hin':(lang=='all'?'hin+eng':'eng'),1,{workerPath:BASE+'lib/tess/worker.min.js',corePath:BASE+'lib/tess',langPath:BASE+'lib/lang',gzip:true,workerBlobURL:true,logger:()=>{}});
    await w.setParameters({user_defined_dpi:'300',preserve_interword_spaces:'1'});return w})();
   workers[lang].catch(()=>{delete workers[lang]})}
  return workers[lang]}
@@ -124,7 +124,7 @@ function renderInk(strokes,bbox){
  return c}
 const clean=(t,lang)=>{t=(t||'').replace(/[\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim();if(lang!='hi')t=t.replace(/[|]/g,'I');return t};
 async function recOffline(strokes,bbox,lang){
- const lg=lang=='hi'?'hi':'en',w=await getWorker(lg),img=renderInk(strokes,bbox);
+ const lg=lang=='hi'?'hi':(lang=='all'?'all':'en'),w=await getWorker(lg),img=renderInk(strokes,bbox);
  const bw=bbox.x1-bbox.x0,bh=bbox.y1-bbox.y0;
  const wl=lg=='en'?'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-=()?!.,:%/':'';
  const tries=(strokes.length<=3&&bw/bh<1.7)?['10','8','7']:['7','6'];
@@ -147,13 +147,18 @@ async function recGoogle(strokes,lang){
 /* ---- instant local recogniser ---- */
 function initRecog(){if(initRecog.done)return initRecog.ok;initRecog.done=true;
  if(!window.SBRecog||!window.SB_GLYPHS){initRecog.ok=false;return false}
- const G=SB_GLYPHS;SBRecog.setN(48);SBRecog.load({en:G.up.concat(G.dg),enl:G.lo.concat(G.dg),hi:G.hi});initRecog.ok=true;return true}
-function localRec(group,lang){
+ const G=SB_GLYPHS,sy=G.sy||[];SBRecog.setN(48);
+ SBRecog.load({en:G.up.concat(G.dg),enl:G.lo.concat(G.dg),hi:G.hi,all:G.up.concat(G.lo,G.dg,G.hi,sy)});initRecog.ok=true;return true}
+const isDevCh=ch=>/[ऀ-ॿ]/.test(ch),isLatCh=ch=>/[A-Za-z0-9]/.test(ch);
+function localRec(group,lang,ctxText){
  if(!initRecog())return null;
- const set=lang=='hi'?'hi':(lang=='enl'?'enl':'en');
+ const set=lang=='hi'?'hi':(lang=='enl'?'enl':(lang=='all'?'all':'en'));
  const arr=group.map(g=>g.pts.map(p=>[p[0]*W,p[1]*H]));
- const r=SBRecog.recognize(arr,set);if(!r||!r.text)return null;
- const ok=set=='hi'?(r.single&&r.worst<1350):r.worst<1250;
+ let bias=null;
+ if(set=='all'){const last=(ctxText||'').replace(/\s/g,'').slice(-1),cs=last?(isDevCh(last)?'dev':(isLatCh(last)?'lat':'')):'';
+  bias=ch=>{const dv=isDevCh(ch);return cs=='dev'?(dv?1:1.12):(cs=='lat'?(dv?1.12:1):(dv?1.06:1))}}
+ const r=SBRecog.recognize(arr,set,{cand:set=='all'?240:160,bias});if(!r||!r.text)return null;
+ const ok=set=='hi'?(r.single&&r.worst<1350):r.worst<(set=='all'?1300:1250);
  return{text:r.text,alts:r.alts,single:r.single,ok,confident:ok&&r.minMargin>=1.06,conf:ok?90:0,worst:r.worst}}
 SB.localRec=localRec;
 
@@ -176,7 +181,8 @@ async function runRec(uk){
  let res=null,src='local',alts=null;
  const online=navigator.onLine&&s.engine=='auto';
  try{
-  const lr=localRec(group,s.lang);
+  const ctxText=(u.lastConv&&Date.now()-u.lastConv.t<9000)?u.lastConv.item.text:'';
+  const lr=localRec(group,s.lang,ctxText);
   if(lr&&lr.ok&&(lr.confident||!online)){res=lr;alts=lr.single?lr.alts:null}
   if(!res&&online){tell(uk,{t:'rec',s:'⏳ …',ms:1200});const g=await recGoogle(group,s.lang);if(g){res=g;src='online'}}
   if(!res&&lr&&lr.ok){res=lr;alts=lr.single?lr.alts:null}
@@ -185,8 +191,11 @@ async function runRec(uk){
  if(!res||!res.text){tell(uk,{t:'rec',s:'🤔 पहचान नहीं हुई — साफ़ और बड़ा लिखें',ms:2200});return}
  const alive=group.filter(it=>pg.items.includes(it));if(!alive.length)return;
  let text=res.text;const lines=text.split('\n').length;
+ const isAll=s.lang=='all';
+ const hasPrev=()=>{const pv=u.lastConv;return pv&&pv.pg===pg&&pg.items.includes(pv.item)&&Date.now()-pv.t<9000};
+ if(isAll&&alts&&text.length==1&&/^[a-z]$/.test(text)&&!hasPrev()){const U=text.toUpperCase();if(alts.includes(U)){text=U;alts=[U].concat(alts.filter(x=>x!=U))}}
  const col=group[0].color||'#000000',st=s.style,fancy=st&&st!='plain'&&STYLES[st];
- const fct=s.lang=='en'?.72:(s.lang=='enl'?.85:.9);
+ const fct=s.lang=='en'?.72:(s.lang=='enl'?.85:(s.lang=='all'?.8:.9));
  let sz=Math.max(24,Math.min(500,bh/lines/fct));
  if(fancy)sz=Math.max(70,sz);
  const it={k:'t',text,x:(x0+x1)/2,y:(y0+y1)/2,size:sz,rot:0,color:col,ink:{x0,y0,x1,y1,h:bh}};
@@ -197,8 +206,12 @@ async function runRec(uk){
   const pi=prev.item.ink,gap=x0-pi.x1,hh=Math.max(pi.h,bh),vOv=Math.min(y1,pi.y1)-Math.max(y0,pi.y0);
   if(gap>-.35*hh&&gap<2.2*hh&&vOv>-0.2*hh){
    prefix=prev.item.text+(gap>.9*hh?' ':'');
-   if(window.SBRecog&&!/\s/.test(text)&&text.length==1){const f=SBRecog.ctxFix(prefix,text,s.lang=='hi'?'hi':(s.lang=='enl'?'enl':'en'));if(f!=text){alts=alts?[f].concat(alts.filter(x=>x!=f)):alts;text=f}}
+   if(window.SBRecog&&!/\s/.test(text)&&text.length==1){const f=SBRecog.ctxFix(prefix,text,s.lang=='hi'?'hi':(s.lang=='enl'?'enl':(s.lang=='all'?'all':'en')));if(f!=text){alts=alts?[f].concat(alts.filter(x=>x!=f)):alts;text=f}}
+   if(isAll&&text.length==1&&/^[A-Za-z]$/.test(text)&&/[A-Za-z]/.test(prefix.slice(-1))){const ref=pi.h,lo=text.toLowerCase(),up=text.toUpperCase();
+    const prefLower=/[a-z]/.test(prefix);
+    if(bh<0.78*ref)text=lo;else if(!'bdfhklt'.includes(lo)||!prefLower)text=up}
    it.text=prefix+text;it.size=prev.item.size;it.ink={x0:pi.x0,y0:Math.min(pi.y0,y0),x1:Math.max(pi.x1,x1),y1:Math.max(pi.y1,y1),h:Math.max(pi.h,bh)};
+   if(isAll&&window.SBRecog)it.text=SBRecog.fixMath(it.text);
    const w=SB.textMetrics(it).w;it.x=pi.x0+w/2;it.y=(it.ink.y0+it.ink.y1)/2;remove.push(prev.item)}}
  SB.replace(pg,remove,[it]);
  u.lastConv={pg,item:it,t:Date.now()};
@@ -223,21 +236,21 @@ SB.onBar=function(){
  const opts=Object.keys(STYLES).map(k=>`<option value="${k}">${STYLES[k].n}</option>`).join('');
  SB.addPanel('smart','✨ स्मार्ट',`
   <button id="bSm" class="w100" style="min-height:52px;font-size:17px">✨ Smart: OFF — हाथ की लिखावट → टाइप्ड टेक्स्ट</button>
-  <label class="fld"><span class="lbl">क्या लिखेंगे</span><select id="smL"><option value="en">A-Z / 0-9 (capital)</option><option value="enl">a-z / 0-9 (small)</option><option value="hi">हिंदी अक्षर (क ख ग…)</option></select></label>
+  <label class="fld"><span class="lbl">क्या लिखेंगे</span><select id="smL"><option value="all">🌐 सब कुछ — हिंदी + English + 0-9 + गणित (+ − × ÷ = √ π)</option><option value="en">A-Z / 0-9 (capital)</option><option value="enl">a-z / 0-9 (small)</option><option value="hi">हिंदी अक्षर — स्वर, व्यंजन, अंक (अ आ क ख ग…)</option></select></label>
   <label class="fld"><span class="lbl">टेक्स्ट का स्टाइल</span><select id="smS"><option value="plain">Plain (सादा)</option>${opts}</select></label>
   <label class="fld"><span class="lbl">कितनी देर में बदले</span><select id="smD"><option value="300">⚡ तुरंत (0.3 सेकंड)</option><option value="450" selected>सामान्य (0.45 सेकंड)</option><option value="900">धीरे (0.9 सेकंड)</option></select></label>
   <label class="fld"><span class="lbl">पहचान का तरीका</span><select id="smE"><option value="off">Offline (बिना इंटरनेट)</option><option value="auto">Auto (इंटरनेट हो तो Google से जाँच)</option></select></label>
   <button id="bSn" class="w100" style="min-height:48px">🔷 Shape snap: OFF — हाथ से बनी आकृति → सीधा आकार</button>
-  <label class="fld"><span class="lbl">टाइप किए टेक्स्ट का स्टाइल</span><select id="tyS"><option value="plain">Plain (सादा)</option>${opts}</select></label>
-  <div class="hint w100">💡 अक्षर एक-एक करके या पूरा शब्द लिखें; रुकते ही टाइप हो जाता है और अक्षर आपस में जुड़ते जाते हैं। गलत अक्षर बना तो नीचे आए विकल्पों में से सही पर टैप करें। बड़ा और साफ़ लिखने पर सबसे सही पहचान होती है।</div>`);
+  <label class="fld"><span class="lbl">कीबोर्ड / आवाज़ से लिखे टेक्स्ट का स्टाइल</span><select id="tyS"><option value="auto">✨ Smart वाला ही (अपने आप)</option><option value="plain">Plain (सादा)</option>${opts}</select></label>
+  <div class="hint w100">💡 "सब कुछ" मोड में हिंदी, English (A-Z, a-z), अंक और गणित के चिह्न (+ − × ÷ = √ π ( ) % …) सब पहचाने जाते हैं। 2x3 जैसे में बीच का x अपने आप × बनता है। अक्षर एक-एक करके या पूरा शब्द लिखें; रुकते ही टाइप हो जाता है और अक्षर आपस में जुड़ते जाते हैं। गलत अक्षर बना तो नीचे आए विकल्पों में से सही पर टैप करें। बड़ा और साफ़ लिखने पर सबसे सही पहचान होती है।</div>`);
  const smS=$('smS'),smL=$('smL'),smE=$('smE'),smD=$('smD'),bSm=$('bSm'),bSn=$('bSn'),tyS=$('tyS');smS.value='temple';
  let on=false,snap=false;
  const push=()=>SB.send({t:'smart',on,snap,style:smS.value,lang:smL.value,engine:smE.value,delay:+smD.value});
- const chip=()=>{const c=$('smChip');if(c)c.textContent='✨ '+({en:'A-Z',enl:'a-z',hi:'हिंदी'}[smL.value])+(snap?' · 🔷':'')};
+ const chip=()=>{const c=$('smChip');if(c)c.textContent='✨ '+({all:'सब',en:'A-Z',enl:'a-z',hi:'हिंदी'}[smL.value])+(snap?' · 🔷':'')};
  bSm.onclick=()=>{on=!on;bSm.textContent='✨ Smart: '+(on?'ON ✅':'OFF')+' — हाथ की लिखावट → टाइप्ड टेक्स्ट';bSm.classList.toggle('on',on);SB.smartUI(on);chip();push();if(on){SB.closeSheet();SB.toast('✨ लिखिए — रुकते ही टाइप हो जाएगा',2500)}};
  bSn.onclick=()=>{snap=!snap;bSn.textContent='🔷 Shape snap: '+(snap?'ON ✅':'OFF')+' — हाथ से बनी आकृति → सीधा आकार';bSn.classList.toggle('on',snap);chip();push();if(snap){SB.closeSheet();SB.toast('🔷 गोला, डिब्बा, त्रिकोण, लाइन बनाइए — साफ़ आकार बन जाएगा',2800)}};
  smS.onchange=smL.onchange=smE.onchange=smD.onchange=()=>{chip();push()};
- SB.textStyle=()=>tyS.value;
+ SB.textStyle=()=>{const v=tyS.value;return v=='auto'?(on?smS.value:'plain'):v};
  const ed=$('edS');if(ed)ed.insertAdjacentHTML('beforeend',opts);
  SB.resendSmart=push;setTimeout(push,800);
  setInterval(()=>{if(on||snap)push()},20000)};
