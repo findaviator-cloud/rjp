@@ -37,3 +37,42 @@ Dhyan dein
 * Keyboard/voice se type kiya hua text ab Smart style (Hindi fancy style) me aata hai.
   Panel me "Type style": Auto / Plain / koi ek style.
 * '=' ke do dandon ko ab ek chinh maana jaata hai; digits ke beech x -> ×, t -> +.
+
+==== v5 NAYA: 🎓 गुरुजी (Teacher mode) ====
+Phone me neeche dock me "🎓 गुरुजी" dabaiye.
+* Sawaal likhiye ya "🎤 बोलकर पूछो" dabakar boliye (Chrome/Android; awaaz pehchaan ko internet chahiye).
+* Guruji TV ke board par STEP-BY-STEP likhte hain (hara board, naye panne par) aur PHONE se bolkar samjhate hain.
+* Bina internet ke (offline) hal hone wala ganit:
+  - hisaab (BODMAS: ( ) ^ x ÷ + -), bhinn (1/2+1/3 LCM ke saath), vargmool, ghaat
+  - sameekaran: 2x+5=17, 3x-7=2x+4, 2(x+3)=14, x^2-5x+6=0 (D, sutra, jaanch)
+  - pratishat (20% of 450, 45 kitna % hai 60 ka), sadharan byaj
+  - HCF/LCM, abhajya gunankhand, pahada (7 ka pahada)
+  - kshetrafal/parimap: vritt, aayat, varg, tribhuj
+  - bolkar bhi: "do jama teen", "twenty five plus ten", "x plus 5 equals 12"
+* "🎯 अभ्यास सवाल" — Guruji naya milta-julta sawaal dete hain; bachcha phone par jawab likhe/bole,
+  Guruji "shabash" ya samjha dete hain.
+* Controls (neeche floating bar): 🔁 dobara bolo, ⏸ ruko, ⏭ agla step, ⏹ band.
+  "कैसे चले" me "हर स्टेप पर ⏭" chuniye to teacher apni raftaar se padha sakte hain.
+* Doosre vishay (vigyan, itihas, vyakaran…) ke liye AI jodiye: Guruji panel > "🤖 AI जोड़ें"
+  - Claude (Anthropic API key), OpenAI/Groq/Gemini (OpenAI-compatible) ya Ollama (apne computer par, free/offline LAN).
+  - Ollama: computer par  OLLAMA_ORIGINS=* OLLAMA_HOST=0.0.0.0 ollama serve  chalaiye,
+    URL me  http://computer-ka-IP:11434  daaliye. (Page ko bhi local server (http) se kholiye.)
+  - API key sirf us phone ke browser me save hoti hai. Bachchon ke phone me apni key mat daaliye.
+* Files: smart_math.js (offline ganit engine), smart_teach.js (UI, AI, awaaz).
+
+==== v6 NAYA: text ko pakadna / auto-arrange / board zoom ====
+* Lamba ya copy-paste kiya text ab bikhra nahi aata: apne aap DIBBE me wrap hokar, pure board me FIT hokar
+  aata hai (bahut lamba ho to agle pannon me baant diya jaata hai). Phone par Ctrl+V / long-press Paste
+  ya "🔠 अरेंज" panel me "📋 क्लिपबोर्ड से चिपकाओ".
+* Text ko 👆 चुनो se chhuiye -> chaaron taraf handles aate hain (TV aur phone ke mirror dono par):
+  - kona (gola)  = pakadkar kheenchiye: text bada/chhota (doosre kone par tika rehta hai)
+  - kinara (dandi) = chaudai badhaiye/ghataiye: text khud naye sire se line todta hai (reflow)
+  - ⟳ upar wala = ghumaiye (15° par chipakta hai)
+  - beech me pakadkar = idhar-udhar le jaiye
+  - 2 ungli se = bada/chhota + ghumana
+* "🔠 अरेंज" panel: A−/A+ (font), ⇤⇥ (chaudai), ◧▣◨ (left/beech/right), 🪄 pure pej me fit,
+  ⬆⬇⬅➡ jagah badalna, ↵ agli line me, ⇢ bagal me, 🧹 poore panne ka text auto-arrange / barabar doori / beech me.
+* Poore board ka ZOOM: kuch bhi chuna na ho to 2 ungli se pinch = zoom, 2 ungli khiskana = idhar-udhar dekhna
+  (6x tak). Panel me 🔍＋ 🔍－ 🎯 chune hue par zoom ⟲ poora board. TV par mouse wheel se bhi.
+  Zoom me likhna/mitana/chunna sab sahi jagah par hota hai.
+* Files: smart_layout.js (naya UI), baaki core smart_board.html me.
