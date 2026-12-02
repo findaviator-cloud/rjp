@@ -44,6 +44,47 @@ SB.onBar=function(){
  // quick buttons on selection sub-bar
  const row=$('sb-sel');if(row){const mk=(t,fn,ti)=>{const b=document.createElement('button');b.textContent=t;b.title=ti||'';b.onclick=fn;row.insertBefore(b,row.children[1]||null);return b};
   [['🔠',()=>SB.openPanel('lay'),'अरेंज'],['🎯',()=>send({t:'vzsel'}),'जूम'],['A+',()=>send({t:'fs',f:1.12}),'font बड़ा'],['A−',()=>send({t:'fs',f:1/1.12}),'font छोटा']].forEach(x=>mk(...x))}
+ // ✨ style panel: likhe hue text par Smart / koi bhi style baad me lagana
+ const SY=SB.styles||{};const gradOf=k=>{const g=SY[k]&&SY[k].g;return g?'linear-gradient(90deg,'+g.join(',')+')':'#444'};
+ const sp=SB.addPanel('sty','✨ स्टाइल',`
+  <div class="hint w100">✨ <b>स्टाइल</b> — पहले टेक्स्ट को 👆 चुनो से छुएँ (या कलम में उस पर उंगली दबाकर रखें), फिर नीचे कोई स्टाइल दबाइए। बाद में कभी भी बदल सकते हैं।</div>
+  <div class="row"><button id="syOne" class="on">☝ सिर्फ़ चुना हुआ</button><button id="syAll">📄 पूरे पन्ने का टेक्स्ट</button></div>
+  <button id="sySmart" class="w100" style="min-height:50px">✨ Smart स्टाइल लगाओ (जो Smart पैनल में चुना है)</button>
+  <div class="grid" id="syGrid"></div>`);
+ let scope='one';const sg=$('syGrid');
+ const add=(k,label,bg,fg)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText='min-height:54px;font-weight:700;border:0;background:'+bg+';color:'+fg+';text-shadow:0 1px 2px #0008';b.onclick=()=>applyStyle(k);sg.appendChild(b)};
+ add('plain','Aa Plain','#2a2f55','#fff');Object.keys(SY).forEach(k=>add(k,SY[k].n,gradOf(k),'#fff'));
+ function applyStyle(k){
+  if(scope==='one'){if(typeof selInfo!=='undefined'&&!(selInfo.has&&selInfo.k==='t')){SB.toast('पहले टेक्स्ट को 👆 चुनो से छुएँ',2500);return}send({t:'upd',patch:{style:k}})}
+  else send({t:'styleall',style:k});
+  SB.toast('✅ '+(k==='plain'?'Plain':(SY[k]&&SY[k].n)||k)+' लग गया',1500)}
+ $('syOne').onclick=()=>{scope='one';$('syOne').classList.add('on');$('syAll').classList.remove('on')};
+ $('syAll').onclick=()=>{scope='all';$('syAll').classList.add('on');$('syOne').classList.remove('on')};
+ $('sySmart').onclick=()=>{const v=$('smS')&&$('smS').value;applyStyle(v&&SY[v]?v:'royal')};
+ const row2=$('sb-sel');if(row2){const b=document.createElement('button');b.textContent='✨ स्टाइल';b.onclick=()=>SB.openPanel('sty');row2.insertBefore(b,row2.children[1]||null)}
+ // ⚡ quick rail: eraser + zoom hamesha paas me (tap -> khulta, kuch der baad apne aap chhup jaata)
+ if(typeof role!=='undefined'&&role==='phone'){
+  const st2=document.createElement('style');st2.textContent=`#qTab{position:fixed;left:0;top:38%;z-index:36;width:30px;height:76px;border:0;border-radius:0 16px 16px 0;background:linear-gradient(135deg,#7c5cff,#4f8dff);color:#fff;font-size:18px;opacity:.55;padding:0;box-shadow:0 4px 14px #0008}
+  #qBox{position:fixed;left:6px;top:20%;z-index:37;display:none;flex-direction:column;gap:6px;background:#171b36ee;border:1px solid var(--line);border-radius:20px;padding:8px;box-shadow:0 10px 30px #000a}
+  #qBox.on{display:flex;animation:up .15s ease-out}#qBox button{width:58px;min-height:52px;border-radius:14px;font-size:22px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+  #qBox button small{font-size:10px;color:var(--mu)}#qBox button.on{background:linear-gradient(135deg,var(--ac),#4f8dff);color:#fff}`;document.head.appendChild(st2);
+  const tab=document.createElement('button');tab.id='qTab';tab.textContent='⚡';document.body.appendChild(tab);
+  const box=document.createElement('div');box.id='qBox';document.body.appendChild(box);
+  const Q=[['qE','🧽','मिटाओ'],['qH','✋','खिसकाओ'],['qZ','🔍','पास'],['qO','🔎','दूर'],['qF','⟲','पूरा'],['qU','↶','पीछे'],['qR','↷','आगे']];
+  Q.forEach(([id,i,l])=>{const b=document.createElement('button');b.id=id;b.innerHTML=i+'<small>'+l+'</small>';box.appendChild(b)});
+  let hideT=0;const hide=()=>box.classList.remove('on'),touch=()=>{clearTimeout(hideT);hideT=setTimeout(hide,4500)};
+  const place=()=>{const ph=$('ph'),land=ph&&ph.classList.contains('land'),d=$('dock');tab.style.left=(land&&d?d.offsetWidth+16:0)+'px';box.style.left=(land&&d?d.offsetWidth+22:36)+'px'};
+  const cur=()=>typeof tool!=='undefined'?tool:'pen';
+  const mark=()=>{$('qE').classList.toggle('on',cur()==='eraser'||cur()==='oerase');$('qH').classList.toggle('on',cur()==='pan')};
+  tab.onclick=()=>{place();mark();box.classList.toggle('on');touch()};
+  const back=()=>{const p=SB.prevTool&&!['eraser','oerase','pan'].includes(SB.prevTool)?SB.prevTool:'pen';SB.setTool(p)};
+  $('qE').onclick=()=>{if(cur()==='eraser'||cur()==='oerase')back();else{SB.prevTool=cur();SB.setTool('eraser')}mark();touch()};
+  $('qH').onclick=()=>{if(cur()==='pan')back();else{SB.prevTool=cur();SB.setTool('pan')}mark();touch()};
+  $('qZ').onclick=()=>{send({t:'vz',f:1.4,c:[.5,.5]});touch()};$('qO').onclick=()=>{send({t:'vz',f:1/1.4,c:[.5,.5]});touch()};
+  $('qF').onclick=()=>{send({t:'vreset'});touch()};$('qU').onclick=()=>{send({t:'undo'});touch()};$('qR').onclick=()=>{send({t:'redo'});touch()};
+  addEventListener('resize',place);place();setInterval(place,1000);
+  // eraser sub-options ko bhi rail me dikhao: size slider upar-neeche karne ki zarurat nahi
+ }
  // Ctrl+V / long-press paste anywhere (input box ke bahar)
  document.addEventListener('paste',e=>{const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
   const tx=e.clipboardData&&e.clipboardData.getData('text');if(tx&&tx.trim()){e.preventDefault();sendLong(tx);SB.toast('📋 चिपकाया गया — अपने आप अरेंज हुआ',2500)}});

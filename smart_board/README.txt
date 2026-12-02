@@ -76,3 +76,24 @@ Phone me neeche dock me "🎓 गुरुजी" dabaiye.
   (6x tak). Panel me 🔍＋ 🔍－ 🎯 chune hue par zoom ⟲ poora board. TV par mouse wheel se bhi.
   Zoom me likhna/mitana/chunna sab sahi jagah par hota hai.
 * Files: smart_layout.js (naya UI), baaki core smart_board.html me.
+
+==== v7 NAYA ====
+* Mobile LANDSCAPE: opsan-patti ab board ke DAAYEN taraf seedhi patti me hai, isliye board bada dikhta hai.
+* ⚡ Quick rail (phone): baayen kinare par chhota ⚡ tab. Dabaiye -> 🧽 mitao, ✋ khiskao (1 ungli se board
+  ghumao), 🔍 paas, 🔎 door, ⟲ poora board, ↶ ↷ . ~4 second baad apne aap chhup jaata hai.
+* Word jaisa text-edit mode:
+  - kuch likhne/paste karne ke turant baad text apne aap chuna jaata hai (handles dikhte hain)
+  - kalam/marker me kisi text ya chiz par ungli ~0.5 sec dabaakar rakhiye -> wahi chun jaati hai
+  - chune hue text par DO BAAR tap -> text badalne ka box
+  - dusre tool par jaate hi chayan hat jaata hai
+* Guruji / lamba text ab upar ke status chip ke neeche se shuru hota hai (kat-ta nahi).
+
+==== v8 NAYA ====
+* Text ko DABAKAR PAKADKAR KHEENCHNA: kalam/marker me text par ungli ~0.5 sec dabaiye (chun jaata hai),
+  ungli uthaye bina seedha kheenchiye -> text usi ungli ke saath chalta hai (drag & drop).
+* Pakad ab ASAAN: text ke aas-paas ~1 cm tak chhuna bhi chalta hai; pehle se chuna hua text ke aas-paas se
+  kheenchne par chayan nahi chhutta.
+* Drag ke samay phone ke mirror ka refresh tez (~14 fps) hota hai, isliye chalta hua text saath dikhta hai.
+* ✨ स्टाइल panel (nayi): likhe hue (plain) text ko baad me Smart/koi bhi style (Royal, Neon, Kesariya…)
+  ya wapas Plain. "सिर्फ़ चुना हुआ" ya "पूरे पन्ने का टेक्स्ट". Lambe/paste kiye text par bhi chalta hai.
+  Text chunte hi neeche ki patti me "✨ स्टाइल" button bhi aata hai.
