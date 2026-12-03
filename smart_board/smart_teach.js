@@ -86,6 +86,7 @@ async function ask(q){
   if(!cfg.aiFirst||cfg.ai==='none')les=M&&M.solve(q,cfg.lang);
   if(!les&&cfg.ai!=='none'){setStatus(T('🌐 AI गुरुजी से पूछ रहा हूँ…','🌐 Asking AI Guruji…'));try{les=await askAI(q)}catch(e){setStatus('⚠️ AI: '+(e.message==='noai'?'':e.message));if(cfg.aiFirst&&M)les=M.solve(q,cfg.lang);if(!les){SB.toast('⚠️ AI जवाब नहीं दे पाया: '+e.message,4000)}}}
   if(!les&&cfg.ai!=='none'&&cfg.aiFirst===false&&M&&!les)les=null;
+  if(!les&&SB.school&&SB.school.noData){setStatus('');SB.school.noData(q);return}
   if(!les){
    const msg=cfg.ai==='none'?T('यह सवाल मैं बिना AI के नहीं समझा सकता। गणित (जैसे 2x+5=17, 20% of 450, HCF, पहाड़ा, क्षेत्रफल) चलेगा। दूसरे विषयों के लिए 🎓 पैनल में "AI जोड़ें" करें।','I can solve maths offline (e.g. 2x+5=17, 20% of 450, HCF, tables, area). For other subjects, connect an AI in the Guruji panel.'):T('माफ़ कीजिए, जवाब नहीं बन पाया। सवाल दोबारा लिखें।','Sorry, I could not answer. Please rephrase.');
    setStatus(msg);SB.toast(msg,5000);speak(msg);return}

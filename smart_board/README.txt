@@ -77,23 +77,34 @@ Phone me neeche dock me "🎓 गुरुजी" dabaiye.
   Zoom me likhna/mitana/chunna sab sahi jagah par hota hai.
 * Files: smart_layout.js (naya UI), baaki core smart_board.html me.
 
-==== v7 NAYA ====
-* Mobile LANDSCAPE: opsan-patti ab board ke DAAYEN taraf seedhi patti me hai, isliye board bada dikhta hai.
-* ⚡ Quick rail (phone): baayen kinare par chhota ⚡ tab. Dabaiye -> 🧽 mitao, ✋ khiskao (1 ungli se board
-  ghumao), 🔍 paas, 🔎 door, ⟲ poora board, ↶ ↷ . ~4 second baad apne aap chhup jaata hai.
-* Word jaisa text-edit mode:
-  - kuch likhne/paste karne ke turant baad text apne aap chuna jaata hai (handles dikhte hain)
-  - kalam/marker me kisi text ya chiz par ungli ~0.5 sec dabaakar rakhiye -> wahi chun jaati hai
-  - chune hue text par DO BAAR tap -> text badalne ka box
-  - dusre tool par jaate hi chayan hat jaata hai
-* Guruji / lamba text ab upar ke status chip ke neeche se shuru hota hai (kat-ta nahi).
+==== v9 NAYA: 🐻 भालू गुरुजी स्कूल (तनिष्का LKG + त्रिशिका Class 1) ====
+Phone me dock se "🐻 स्कूल" kholiye. (Phone + TV dono jude hon.)
+* Pehle TV par ek baar "🔊 आवाज़ चालू करने के लिए दबाइए" (OK/click) dabaiye — tab TV khud bolega.
+* Bachchi chuniye (तनिष्का / त्रिशिका) — ⭐ taare aur 🔥 streak alag-alag save hote hain.
+* "🏫 आज का स्कूल शुरू करो": kai period (विषय), beech me break, ant me chhutti — sab TV board par.
+* Ya vishay + paath chuniye: "📖 पाठ + ❓ क्विज़" / sirf quiz / sirf paath.
+  - Guruji TV board par bada chitra + shabd (styled), meaning, ginti ke emoji, quiz ke 3 rangeen dibbe dikhate hain.
+  - Sahi jawab: confetti, taare, ring + khushi ki awaaz; galat: pyaar se dobara samjhana.
+  - TV ke kone me bhaalu bolte waqt munh hilata hai; neeche bade akshar me caption.
+  - Jawab phone ke button se YA 🎤 bolkar (Chrome + internet).
+* "🎤 गुरुजी से कुछ भी पूछो": likhkar ya bolkar. Pehle kitab ka data, phir ganit, phir AI (agar jodi ho).
+  Kuch na mila to Guruji bolte hain "यह डेटा अभी मेरे पास नहीं है — यहाँ कॉपी-पेस्ट कीजिए, फिर मैं समझाता हूँ".
+* "📋 पाठ जोड़ो (कॉपी-पेस्ट)": har line "shabd = matlab", ya "Q: sawal" + "A: jawab"; baaki line padhkar sunayi jati hai.
+  "▶ सेव करके पढ़ाओ" se Guruji usi par paath + quiz karate hain. "🤖 AI से समझाओ" (AI jodne par).
+* Awaaz: repo ke audio/ folder ke mp3 (game.html wali) pehle; jo clip nahi mili wahan phone/TV ki Hindi/English voice.
+  Bina-audio wali lines ki list "⬇ CSV" se nikal kar make_audio_fast.py se mp3 banwa sakte hain.
+* Dhyan: smart_board folder rjp repo ke andar hi rehna chahiye (audio/ uske bagal me, ../audio).
+* Naye files: smart_school.js, smart_fx.js (confetti/awaaz), guru_data.js (game.html ka paathyakram).
 
-==== v8 NAYA ====
-* Text ko DABAKAR PAKADKAR KHEENCHNA: kalam/marker me text par ungli ~0.5 sec dabaiye (chun jaata hai),
-  ungli uthaye bina seedha kheenchiye -> text usi ungli ke saath chalta hai (drag & drop).
-* Pakad ab ASAAN: text ke aas-paas ~1 cm tak chhuna bhi chalta hai; pehle se chuna hua text ke aas-paas se
-  kheenchne par chayan nahi chhutta.
-* Drag ke samay phone ke mirror ka refresh tez (~14 fps) hota hai, isliye chalta hua text saath dikhta hai.
-* ✨ स्टाइल panel (nayi): likhe hue (plain) text ko baad me Smart/koi bhi style (Royal, Neon, Kesariya…)
-  ya wapas Plain. "सिर्फ़ चुना हुआ" ya "पूरे पन्ने का टेक्स्ट". Lambe/paste kiye text par bhi chalta hai.
-  Text chunte hi neeche ki patti me "✨ स्टाइल" button bhi aata hai.
+==== v9.1 NAYA ====
+Phone: 🐻 स्कूल panel me neeche naye sections:
+* 🔍 गलती पकड़ो (गणित): asli sawal (2x + 5 = 17) aur bachche ka step (2x = 17 + 5) likhiye. Guruji batate hain
+  galti kahan hui (jaise "5 ko doosri taraf le jaane par + ki jagah −"), TV par ❌/✅ aur sahi step dikhate aur bolte hain.
+  Abhi seedhe (linear) sameekaran: 2x+5=17, 3x−7=2x+4, 2(x+3)=14.
+* 📊 रिपोर्ट · रिवीज़न · चैलेंज: dono bachchiyon ki haziri, paath, quiz %, 7 din ka graph, kamzor vishay;
+  "🎲 रोज़ का चैलेंज" (5 naye sawal), "🔁 गलत सवाल दोहराओ" (purane galat sawal), "📺 TV पर रिपोर्ट", "📤 पैरेंट रिपोर्ट" (WhatsApp share / copy).
+* ⏺ लेसन रिकॉर्डिंग / रीप्ले: record dabaiye, TV board par jo badle (aur Guruji ki lines caption ke saath) TV me save hota hai;
+  baad me "▶ TV" ya "⏩ 2x" se poora lesson dobara. TV par overlay ke "⏹ बंद" se band. Aakhri 8 recordings rehti hain.
+* 💾 बैकअप / रिस्टोर: school data (taare, report, galat sawal, mere paath, settings) JSON file me; wapas laane ke liye ⬆ रिस्टोर.
+Pehle se maujood: Undo/Redo, autosave, laser pointer (👆 tool), auto-reconnect.
+Naya file: smart_extra.js
