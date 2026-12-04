@@ -118,7 +118,7 @@ SB.say=(t,o)=>say(t,o);
 
 /* ---------- board scenes ---------- */
 const STY=['rainbow','royal','neon','saffron','emerald','fire'];
-const draw=(ops,o={})=>SB.send(Object.assign({t:'tdraw',nh:true,ops},o));
+const draw=(ops,o={})=>SB.send(Object.assign({t:'tdraw',nh:true,ops:ops.filter(Boolean)},o));
 const tx=(text,x,y,size,color,o={})=>Object.assign({o:'t',text,x,y,size,color:color||'#fff'},o);
 const sh=(type,x,y,w,h,color,o={})=>Object.assign({o:'s',type,x,y,w,h,color,lw:6},o);
 const CX=670;
@@ -137,7 +137,9 @@ function sceneItem(chap,it,i,n,idx){
  const a=String(it.g||it.t),mv=it.q&&mathVisual(it.q,it.t);
  if(mv){ops.push(tx(mv.eq,CX,210,150,'#ffd54f',{style:STY[idx%STY.length],w:1250,al:'c',fit:240}),...mv.ops);}
  else{
-  ops.push(tx(it.ic||'⭐',420,330,300),tx(String(it.t),980,330,170,'#fff',{w:700,al:'c',style:STY[idx%STY.length],fit:300}),sh('line',980,480,560,0,'#ffd54f',{lw:8}));
+  if(it.read&&(String(it.t).length>22||it.body)){const body=it.body?String(it.t)+': '+it.body:String(it.t);ops.push(tx(it.ic||'📖',CX,190,190),tx(body,CX,520,76,'#fff',{w:1200,al:'c',fit:100,mh:430}))}
+  else if(it.pron){ops.push(tx(it.ic||'⭐',260,300,230),tx(String(it.t),920,270,170,'#fff',{w:820,al:'c',style:STY[idx%STY.length],fit:230}),sh('line',920,420,640,0,'#ffd54f',{lw:8}),tx('🗣 '+it.pron,920,500,72,'#bde0fe',{w:820,al:'c',fit:90}),it.note?tx('⚠️ '+it.note,CX,780,44,'#ffcc80',{w:1200,al:'c',fit:60}):null)}
+  else ops.push(tx(it.ic||'⭐',420,330,300),tx(String(it.t),980,330,170,'#fff',{w:700,al:'c',style:STY[idx%STY.length],fit:300}),sh('line',980,480,560,0,'#ffd54f',{lw:8}));
   if(/^\d+$/.test(String(it.t))&&+it.t>0&&+it.t<=20)ops.push(...emojiRows(+it.t,EMO[+it.t%EMO.length],540,70))}
  const meaning=it.m&&it.m!==it.t?it.m:'';
  if(meaning)ops.push(tx(meaning,CX,mv?700:(/^\d+$/.test(String(it.t))?730:640),58,'#c8f7c5',{w:1200,al:'c',fit:150}));
@@ -230,9 +232,10 @@ async function teachItems(my,chap,subj,items,first,mode){
   draw(sceneItem(chap,it,i,items.length,i),first&&i==0?{page:true,bg:'green'}:{clear:true,bg:'green'});
   tvBear({mood:null});showBar(true);$('sOpts').innerHTML='';
   const word=String(it.t);
-  if(it.read){await say(word,{guard:1});await wait(600,my);continue}
-  await say(word,{guard:1});alive(my);
-  if(it.m&&it.m!==word){await say(it.m,{guard:1})}
+  if(it.read){if(it.sp&&it.sp.length){for(const z of it.sp){await say(z,{guard:1});alive(my)}}else await say(word,{guard:1});await wait(600,my);continue}
+  if(it.sp&&it.sp.length){for(const z of it.sp){await say(z,{guard:1});alive(my);await wait(250,my)}}
+  else{await say(word,{guard:1});alive(my);
+  if(it.m&&it.m!==word){await say(it.m,{guard:1})}}
   alive(my);
   await say('अब तुम बोलो '+(P0.name)+'!',{id:P0.speak,guard:1});await wait(2600,my);
   await say(P0.id=='tan'?'बहुत अच्छा बोला तनिष्का!':'बहुत अच्छा बोला त्रिशिका!',{id:P0.great,guard:1});await wait(400,my)}}
@@ -330,16 +333,44 @@ function reportTV(){const p=S.prof,t=statsOf(p),P1=PROF[p];
  draw([tx('📒 '+P1.name+' की रिपोर्ट',CX,90,80,'#ffd54f',{style:'royal',w:1250,al:'c'}),tx('⭐ '+t.stars+'   🔥 '+t.streak+' दिन   📖 '+t.les+' पाठ   📅 '+t.att+' दिन',CX,250,70,'#fff',{w:1250,al:'c'}),tx('❓ सही जवाब  '+t.okAny+' / '+t.n+'  ('+t.pct+'%)',CX,400,76,'#c8f7c5',{w:1250,al:'c'}),
   tx(t.weak.length?'⚠️ और मेहनत: '+t.weak.map(a=>a[0]).join(', '):'🌟 सब बढ़िया चल रहा है!',CX,560,60,'#ffab91',{w:1250,al:'c'}),tx(rank(t.stars),CX,730,150)],{page:true,bg:'green'});SB.send({t:'tfx',k:'stars'});
  say(P1.name+', तुमने अब तक '+t.okAny+' सवाल सही किए हैं। बहुत बढ़िया!').catch(()=>{})}
-SB.school={report:reportText,stats:statsOf,revision:startRevision,daily:startDaily,start:startChapter,day:startDay,stop:stopAll,find:findItem,showOne,noData,fallback:q=>{const f=findItem(q);if(f){showOne(f,q);return true}return noData(q)},state:S,notes:()=>NOTES,missing:()=>MISS};
+SB.school={award:n=>{markAtt();S.les[S.prof]=(S.les[S.prof]||0)+1;stars(n);return S.prof},prof:()=>P(),report:reportText,stats:statsOf,revision:startRevision,daily:startDaily,start:startChapter,day:startDay,stop:stopAll,find:findItem,showOne,noData,fallback:q=>{const f=findItem(q);if(f){showOne(f,q);return true}return noData(q)},state:S,notes:()=>NOTES,missing:()=>MISS};
 
 /* ---------- paste lesson parser ---------- */
+const JUNK=/(क्या आप चाहते हैं|क्या आप चाहें|would you like|do you want me|वीडियो देख|यह वीडियो|watch (this|the) video|मैं .{0,25}(क्विज़|क्विज|quiz)|आगे बताऊँ|और बताऊँ|लूँ\?|लूं\?|सिखाऊँ|सिखाऊं)/i;
+const HDR=/^(english|spelling|word|शब्द|अंग्रेज|उच्चारण|pronunciation|हिंदी|हिन्दी|अर्थ|meaning)/i;
+function cleanLine(l){return l.replace(/\[\d+\]/g,'').replace(/\(?\s*https?:\/\/\S+\s*\)?/gi,'').replace(/\*\*|__|`/g,'').replace(/[​‎‏]/g,'').trim()}
+function splitCols(l){let c=null;if(l.includes('\t'))c=l.split(/\t+/);else if(l.includes('|'))c=l.split('|').filter((x,i,a)=>!(x.trim()===''&&(i==0||i==a.length-1)));else if(/\S {2,}\S/.test(l))c=l.split(/ {2,}/);
+ if(!c)return null;c=c.map(x=>x.trim()).filter(x=>x!=='');return c.length>=2&&c.length<=5&&!c.every(x=>/^[-:\s]+$/.test(x))?c:null}
 function parsePaste(title,text){
- const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean),items=[];let pq=null,k=0;
- lines.forEach(l=>{
+ const raw=text.split(/\r?\n/).map(cleanLine).filter(Boolean),items=[];let pq=null,k=0,roles=null,sec='',intro='';
+ const add=o=>items.push(Object.assign({id:'n'+(k++)},o));
+ const mainOf=x=>x.replace(/\s*\(.*?\)\s*/g,' ').replace(/\s+/g,' ').trim()||x;
+ const parOf=x=>{const m=x.match(/\((.*?)\)/);return m?m[1].trim():''};
+ raw.forEach(l0=>{
+  if(JUNK.test(l0))return;
+  const bullet=/^[•●▪◦*\-–—]\s+|^\d+[.)]\s+/.test(l0);let l=l0.replace(/^[•●▪◦*#>\-–—]+\s*/,'').replace(/^#+\s*/,'').trim();if(!l)return;
   let m=l.match(/^(?:Q|प्र|प्रश्न|सवाल)\s*\d*\s*[:.)\-]\s*(.+)$/i);if(m){pq=m[1];return}
-  m=l.match(/^(?:A|उ|उत्तर|जवाब|Ans)\s*\d*\s*[:.)\-]\s*(.+)$/i);if(m&&pq){items.push({id:'n'+(k++),t:m[1],g:m[1],q:pq,m:m[1],ic:'❓'});pq=null;return}
-  m=l.match(/^(.{1,40}?)\s*(?:=|:|–|—|→|->|\s-\s)\s*(.+)$/);if(m&&!/^https?/i.test(l)){items.push({id:'n'+(k++),t:m[1].trim(),g:m[2].trim(),m:m[1].trim()+' = '+m[2].trim(),q:m[1].trim()+(hasDev(m[1])?' का मतलब क्या है?':' means?'),ic:'📝'});return}
-  items.push({id:'n'+(k++),t:l,m:'',ic:'📖',read:true})});
+  m=l.match(/^(?:A|उ|उत्तर|जवाब|Ans)\s*\d*\s*[:.)\-]\s*(.+)$/i);if(m&&pq){add({t:m[1],g:m[1],q:pq,m:m[1],ic:'❓'});pq=null;return}
+  const cols=bullet?null:splitCols(l);
+  if(cols){
+   if(cols.length>=2&&cols.slice(0,3).filter(c=>HDR.test(c)).length>=2){ // header row
+    roles={};cols.forEach((c,i)=>{if(/उच्चारण|pronun/i.test(c))roles.p=i;else if(/अर्थ|meaning|हिंदी|हिन्दी|hindi/i.test(c)&&roles.m==null)roles.m=i});return}
+   let wi=0,pi=-1,mi=cols.length-1;
+   if(roles&&roles.m!=null&&roles.m<cols.length){mi=roles.m;pi=roles.p!=null&&roles.p<cols.length?roles.p:-1}
+   else if(cols.length>=3){pi=1;mi=2}
+   const w=cols[wi],mean=cols[mi],pr=pi>=0?cols[pi]:'';
+   if(w&&mean){const g=mainOf(mean),en=parOf(mean),prm=mainOf(pr),note=parOf(pr);
+    const wDev=hasDev(w),q=wDev?w+' को English में क्या कहते हैं?':w+' का हिंदी में क्या अर्थ है?';
+    add({t:w,g:wDev?(en||g):g,pron:prm,note,m:wDev?(en||g):g,q,ic:'📝',sp:[w,prm?'उच्चारण: '+prm:'',(wDev?'इंग्लिश में: ':'हिंदी में: ')+g+(en&&!wDev?'':''),note?'ध्यान रखना: '+note:''].filter(Boolean)});return}}
+  m=!bullet&&l.length<=90&&l.match(/^(.{1,40}?)\s*(?:=|:|–|—|→|->|\s-\s)\s*(.{1,60})$/);
+  if(m&&m[1].trim().split(/\s+/).length<=4&&!/[।.]$/.test(m[1])){const w=m[1].trim(),g=m[2].trim();add({t:w,g,m:w+' = '+g,q:w+(hasDev(w)?' का मतलब क्या है?':' means?'),ic:'📝'});return}
+  // heading ya tip / padhne wali line
+  if(/:$/.test(l)&&l.length<120){sec=l.replace(/:$/,'');if(!items.length&&!intro){intro=sec}else add({t:'💡 '+sec,m:'',ic:'📖',read:true});return}
+  if(bullet){const mm=l.match(/^(.{2,45}?)[:：]\s*(.+)$/);add({t:mm?mm[1].trim():l,m:'',ic:'💡',read:true,sp:mm?[mm[1].trim(),mm[2].trim()]:null,body:mm?mm[2].trim():''});return}
+  if(!items.length&&!intro&&l.length>25){intro=l;return}
+  add({t:l,m:'',ic:'📖',read:true})});
+ if(intro&&!title)title=intro.replace(/\s*(नीचे|अंग्रेजी|हिंदी|हिन्दी).*$/,'').replace(/[:।.]+$/,'').trim().slice(0,50);
+ if(intro)items.unshift({id:'n_intro',t:intro.replace(/[:：]\s*$/,''),m:'',ic:'📖',read:true});
  return{id:'u'+Date.now().toString(36),en:title||'मेरा पाठ',hi:title||'मेरा पाठ',items}}
 
 /* ---------- phone UI ---------- */

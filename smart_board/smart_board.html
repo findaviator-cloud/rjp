@@ -373,14 +373,17 @@ function onMsg(c,m){
  switch(m.t){
  case 'ss':
   if(m.tool=='laser'){u.laser=true;lasers[uk]=[{x:m.p[0]*W,y:m.p[1]*H,t:performance.now()}];dirty=false;snap=false;break}
+  if(m.tool=='fill'){u.fill={p:m.p,c:m.color};dirty=false;snap=false;break}
   if(m.tool=='oerase'){u.oe=true;u.oh=false;objErase(pg,u,[m.p]);break}
   live[uk]={k:'s',tool:m.tool,color:m.color,size:m.size,ed:m.ed,shape:m.shape,fill:m.fill,pts:[m.p],t0:Date.now()};dirty=false;break;
  case 'sp':
   if(u.laser){(lasers[uk]=lasers[uk]||[]).push(...m.p.map(p=>({x:p[0]*W,y:p[1]*H,t:performance.now()})));snap=false}
+  else if(u.fill){dirty=false;snap=false;break}
   else if(u.oe){objErase(pg,u,m.p);break}
   else if(live[uk])live[uk].pts.push(...m.p);
   dirty=false;break;
  case 'se':{
+  if(u.fill){const F=u.fill;u.fill=null;const r=magicFill(pg,F.p,F.c);if(r!==true)c.send({t:'toast',m:r});break}
   if(u.oe){u.oe=false;u.oh=false;save();dirty=false;break}
   if(u.laser){u.laser=false;dirty=false;snap=false;break}
   const L=live[uk];if(!L){dirty=false;break}delete live[uk];
@@ -390,6 +393,7 @@ function onMsg(c,m){
  case 'text':{const t=addText(pg,m);if(t){u.sel=t.id;u.open=false;u.autoSel=false;c.send({t:'sel',has:true,k:'t',text:t.text.slice(0,300),style:t.style})}break}
  case 'tline':teachLine(m);break;
  case 'tdraw':teachDraw(m);break;
+ case 'tfill':{const r=magicFill(pg,[(m.x+130)/W,m.y/H],m.c);if(r!==true&&m.warn)c.send({t:'toast',m:r});break}
  case 'img':{const it={id:nid(),sid:nid(),k:'im',src:m.src,w:m.w,h:m.h,x:W/2,y:H/2,rot:0};const f=Math.min(1,W*.7/it.w,H*.7/it.h);it.w*=f;it.h*=f;hist(pg);pg.items.push(it);u.sel=it.id;sendSel();break}
  case 'selstart':{
   const x=m.p[0]*W,y=m.p[1]*H,cur0=selItem(pg,u);u.open=false;
@@ -545,7 +549,8 @@ function teachDraw(m){
  const DX=130,ops=m.ops||[];
  ops.forEach(op=>{
   if(op.o=='set'){pg.items.forEach(i=>{if(i.tg===op.tg)Object.assign(i,op.patch)});return}
-  if(op.o=='s'){const it={id:nid(),k:'sh',type:op.type||'rect',x:op.x+DX,y:op.y,w:op.w||0,h:op.h||0,fx:1,fy:1,color:op.color||'#ffffff',lw:op.lw||5,fill:op.fill|0,rot:0};if(op.tg)it.tg=op.tg;pg.items.push(it);return}
+  if(op.o=='p'){const it={id:nid(),k:'s',tool:'pen',color:op.color||'#ffffff',size:op.lw||6,pts:(op.pts||[]).map(q=>[(q[0]+DX)/W,q[1]/H]),t0:Date.now(),t1:Date.now()};if(it.pts.length>1){if(op.tg)it.tg=op.tg;pg.items.push(it)}return}
+  if(op.o=='s'){const it={id:nid(),k:'sh',type:op.type||'rect',x:op.x+DX,y:op.y,w:op.w||0,h:op.h||0,fx:op.fx||1,fy:op.fy||1,color:op.color||'#ffffff',lw:op.lw||5,fill:op.fill|0,rot:op.rot||0};if(op.tg)it.tg=op.tg;pg.items.push(it);return}
   if(op.o=='t'){
    const it={id:nid(),k:'t',text:String(op.text==null?'':op.text).slice(0,300),color:op.color||'#ffffff',size:op.size||54,x:op.x+DX,y:op.y,rot:0};
    if(!it.text)return;if(op.tg)it.tg=op.tg;
@@ -556,6 +561,33 @@ function teachDraw(m){
    else if(op.w){let tm=textMetrics(it);while(it.size>24&&textMetrics({...it,w:0,text:it.text.split(/\s+/).sort((a,b)=>b.length-a.length)[0]}).w>op.w)it.size=Math.floor(it.size*.92)}
    pg.items.push(it)}});
  requestRender(true,true);save()}
+
+/* ---------- 🪣 Magic fill: band aakaar ke andar ek tap me poora rang ---------- */
+function magicFill(pg,p,color){
+ try{
+  const cv=mkC(),cx=cv.getContext('2d');pg.items.forEach(i=>{if(!i.fillimg)drawItem(cx,i,pg.bg)});
+  const w=W,h=H,d=cx.getImageData(0,0,w,h).data,B=new Uint8Array(w*h);
+  for(let k=0;k<w*h;k++)if(d[k*4+3]>50)B[k]=1;
+  const dil=(A,r)=>{const T=new Uint8Array(w*h),O=new Uint8Array(w*h);
+   for(let y=0;y<h;y++){const o=y*w;for(let x=0;x<w;x++)if(A[o+x]){const a=Math.max(0,x-r),b=Math.min(w-1,x+r);for(let k=a;k<=b;k++)T[o+k]=1}}
+   for(let x=0;x<w;x++)for(let y=0;y<h;y++)if(T[y*w+x]){const a=Math.max(0,y-r),b=Math.min(h-1,y+r);for(let k=a;k<=b;k++)O[k*w+x]=1}return O};
+  const BD=dil(B,2);let sx=Math.round(p[0]*w),sy=Math.round(p[1]*h);sx=Math.max(0,Math.min(w-1,sx));sy=Math.max(0,Math.min(h-1,sy));
+  if(BD[sy*w+sx]){let f=false;for(let r=1;r<=14&&!f;r++)for(let dy=-r;dy<=r&&!f;dy++)for(let dx=-r;dx<=r;dx++){const x=sx+dx,y=sy+dy;if(x>=0&&y>=0&&x<w&&y<h&&!BD[y*w+x]){sx=x;sy=y;f=true;break}}
+   if(!f)return'🪣 यहाँ रंग नहीं भर सका — खाली जगह पर टैप कीजिए'}
+  const R=new Uint8Array(w*h),q=new Int32Array(w*h);let qh=0,qt=0,cnt=0,x0=w,x1=0,y0=h,y1=0;q[qt++]=sy*w+sx;R[sy*w+sx]=1;
+  while(qh<qt){const k=q[qh++],x=k%w,y=(k/w)|0;cnt++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+   if(x>0&&!R[k-1]&&!BD[k-1]){R[k-1]=1;q[qt++]=k-1}if(x<w-1&&!R[k+1]&&!BD[k+1]){R[k+1]=1;q[qt++]=k+1}
+   if(y>0&&!R[k-w]&&!BD[k-w]){R[k-w]=1;q[qt++]=k-w}if(y<h-1&&!R[k+w]&&!BD[k+w]){R[k+w]=1;q[qt++]=k+w}}
+  if(cnt>w*h*.55||(x0<=1&&x1>=w-2&&y0<=1&&y1>=h-2))return'🪣 यह आकार खुला है — पहले लाइन पूरी बंद कीजिए';
+  const F=dil(R,3),bx=Math.max(0,x0-4),by=Math.max(0,y0-4),bw=Math.min(w,x1+5)-bx,bh=Math.min(h,y1+5)-by;
+  const oc=document.createElement('canvas');oc.width=bw;oc.height=bh;const ox=oc.getContext('2d'),id=ox.createImageData(bw,bh),hx=String(color||'#ff5252').replace('#',''),rr=parseInt(hx.slice(0,2),16),gg=parseInt(hx.slice(2,4),16),bb=parseInt(hx.slice(4,6),16);
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)if(F[(by+y)*w+bx+x]){const o=(y*bw+x)*4;id.data[o]=rr;id.data[o+1]=gg;id.data[o+2]=bb;id.data[o+3]=255}
+  ox.putImageData(id,0,0);
+  const it={id:nid(),sid:nid(),k:'im',src:oc.toDataURL('image/png'),w:bw,h:bh,x:bx+bw/2,y:by+bh/2,rot:0,fillimg:1};
+  // seed par pehle se koi fill ho to use hata do (rang badalna)
+  hist(pg);let ins=0;while(ins<pg.items.length&&pg.items[ins].fillimg)ins++;pg.items.splice(ins,0,it);save();requestRender(true,true);return true
+ }catch(e){console.error(e);return'🪣 रंग भरने में दिक्कत हुई'}}
+SB.magicFill=magicFill;
 
 /* TV-side helper for add-on: replace a group of items by new items */
 SB.replace=(pg,group,news)=>{hist(pg);pg.items=pg.items.filter(i=>!group.includes(i));news.forEach(n=>{if(!n.id)n.id=nid();pg.items.push(n)});save();requestRender(true,true);updTop()};
@@ -643,6 +675,7 @@ function onTV(m){
  if(m.t=='hello'){$('st').textContent='✅ जुड़ा हुआ · '+code;pgUp(m);applyLock(m.locked)}
  else if(m.t=='page'){$('st').textContent='✅ जुड़ा हुआ · '+code;pgUp(m)}
  else if(m.t=='lock')applyLock(m.v);
+ else if(m.t=='toast'){toast(m.m,2600)}
  else if(m.t=='snap'){const im=new Image();im.onload=()=>{pbctx.drawImage(im,0,0,800,450);localInk.clear()};im.src=m.d}
  else if(m.t=='sel'){selInfo=m;updEdit()}
  else if(m.t=='file')showFile(m)
@@ -682,7 +715,7 @@ const localInk={cur:null,ended:true,
  begin(m){this.cur={...m,pts:[m.p]};this.ended=false;if(m.tool=='eraser')this.redraw()},
  move(pts){const c=this.cur;if(!c)return;c.pts.push(...pts);
   if(c.tool=='shape'||c.tool=='eraser'){this.redraw();return}
-  if(c.tool=='laser'||c.tool=='sel'||c.tool=='oerase')return;
+  if(c.tool=='laser'||c.tool=='sel'||c.tool=='oerase'||c.tool=='fill')return;
   const n=c.pts.length,a=c.pts[Math.max(0,n-pts.length-1)];pctx.save();pctx.lineCap=pctx.lineJoin='round';
   pctx.globalAlpha=c.tool=='hi'?.35:1;pctx.lineWidth=c.tool=='hi'?c.size*4:c.size;pctx.strokeStyle=c.color;
   pctx.beginPath();pctx.moveTo(a[0]*W,a[1]*H);pts.forEach(p=>pctx.lineTo(p[0]*W,p[1]*H));pctx.stroke();pctx.restore()},
@@ -731,9 +764,9 @@ function attachPad(cv,o){
 
 /* ================= BAR / UI ================= */
 let _barBuilt=false,lastPanel='add',smartOn=false;
-const DOCK=[['pen','✏️','कलम'],['hi','🖍','मार्कर'],['eraser','🧽','मिटाओ'],['sel','👆','चुनो'],['shape','🔷','आकार'],['text','Aa','लिखो'],['smart','✨','स्मार्ट'],['teach','🎓','गुरुजी'],['laser','🔴','लेज़र'],['undo','↩️','पीछे'],['redo','↪️','आगे'],['more','☰','और']];
-const TOOLK=['pen','hi','eraser','sel','shape','laser'];
-const HINTS={pen:'✏️ उंगली या स्टाइलस से लिखिए — TV पर तुरंत दिखेगा',hi:'🖍 मार्कर: पारदर्शी रंग से हाइलाइट करें',eraser:'🧽 मिटाओ: जहाँ फेरेंगे वहीं का हिस्सा मिटेगा (साइज़ नीचे बदलें)',oerase:'⌫ किसी लाइन/आकार/टेक्स्ट को छुएँ — वह पूरा हट जाएगा',sel:'👆 किसी चीज़ को छुएँ, खींचें · 2 उंगली से बड़ा/छोटा और घुमाएँ',shape:'🔷 उंगली खींचकर आकार बनाइए',laser:'🔴 उंगली घुमाइए — TV पर लाल बिंदु दिखेगा'};
+const DOCK=[['pen','✏️','कलम'],['hi','🖍','मार्कर'],['eraser','🧽','मिटाओ'],['sel','👆','चुनो'],['shape','🔷','आकार'],['text','Aa','लिखो'],['smart','✨','स्मार्ट'],['teach','🎓','गुरुजी'],['laser','🔴','लेज़र'],['fill','🪣','रंग भरो'],['undo','↩️','पीछे'],['redo','↪️','आगे'],['more','☰','और']];
+const TOOLK=['pen','hi','eraser','sel','shape','laser','fill'];
+const HINTS={fill:'🪣 जादुई रंग: रंग चुनिए, फिर किसी बंद आकार के अंदर टैप कीजिए — पूरा रंग भर जाएगा',pen:'✏️ उंगली या स्टाइलस से लिखिए — TV पर तुरंत दिखेगा',hi:'🖍 मार्कर: पारदर्शी रंग से हाइलाइट करें',eraser:'🧽 मिटाओ: जहाँ फेरेंगे वहीं का हिस्सा मिटेगा (साइज़ नीचे बदलें)',oerase:'⌫ किसी लाइन/आकार/टेक्स्ट को छुएँ — वह पूरा हट जाएगा',sel:'👆 किसी चीज़ को छुएँ, खींचें · 2 उंगली से बड़ा/छोटा और घुमाएँ',shape:'🔷 उंगली खींचकर आकार बनाइए',laser:'🔴 उंगली घुमाइए — TV पर लाल बिंदु दिखेगा'};
 function dockClick(k){
  if(k=='text')return newText();
  if(k=='smart'){const b=$('bSm');if(b)b.click();return}
@@ -746,7 +779,7 @@ function addPanel(id,label,html){const b=document.createElement('button');b.text
 function openPanel(id){lastPanel=id;$('shHead').querySelectorAll('button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p==id));[...$('shBody').children].forEach(d=>d.classList.toggle('on',d.id=='pn-'+id));$('sheet').classList.add('show');$('shScrim').style.display='block'}
 function closeSheet(){$('sheet').classList.remove('show');$('shScrim').style.display='none'}
 SB.addPanel=addPanel;SB.openPanel=openPanel;SB.closeSheet=closeSheet;
-const ROWS={pen:'ink',hi:'ink',shape:'ink',eraser:'erase',oerase:'erase',sel:'sel',laser:'laser'};
+const ROWS={fill:'ink',pen:'ink',hi:'ink',shape:'ink',eraser:'erase',oerase:'erase',sel:'sel',laser:'laser'};
 function setTool(t,s){tool=t;if(s)shapeType=s;
  document.querySelectorAll('#dock [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool==t||(b.dataset.tool=='eraser'&&t=='oerase')));
  document.querySelectorAll('#subbar [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool==t));
@@ -819,5 +852,6 @@ const q=new URLSearchParams(location.search).get('room');if(q){$('code').value=q
 <script src="smart_fx.js"></script>
 <script src="smart_school.js"></script>
 <script src="smart_extra.js"></script>
+<script src="smart_draw.js"></script>
 <script src="smart_layout.js"></script>
 </body></html>

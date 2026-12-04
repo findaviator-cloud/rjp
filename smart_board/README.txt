@@ -108,3 +108,16 @@ Phone: 🐻 स्कूल panel me neeche naye sections:
 * 💾 बैकअप / रिस्टोर: school data (taare, report, galat sawal, mere paath, settings) JSON file me; wapas laane ke liye ⬆ रिस्टोर.
 Pehle se maujood: Undo/Redo, autosave, laser pointer (👆 tool), auto-reconnect.
 Naya file: smart_extra.js
+
+==== v9.2 NAYA ====
+1) 📋 Copy-paste ab table/tips samajhta hai: "word <TAB> uchcharan <TAB> matlab" (jaise saptah ke 7 din), "|" wali table,
+   "Q:/A:", "shabd = matlab", bullet tips. Link/[1]/"kya aap chahte hain..." jaisi line apne aap hat jati hain.
+   Guruji bolte hain: shabd → "उच्चारण: संडे" → "हिंदी में: रविवार" (+ dhyan dene wali baat), TV par bada shabd + uchcharan + matlab; phir quiz.
+2) 🪣 जादुई रंग (Magic fill): dock me "रंग भरो". Rang chuniye, kisi BAND aakaar (shape ya haath se banayi band line) ke andar ek tap — poora rang.
+   Chhoti gap (2-3 pixel) band ho jati hai; khula aakaar ho to bata deta hai. Rang lines ke NEECHE rehta hai; ↩️ se undo.
+3) 🎨 चित्रकला कक्षा (phone: 🎓/school panel ka "🎨 चित्रकला" ya naya tab 🎨):
+   12 chitr — आकार पहचानो, घर, सूरज, फूल, मछली, पेड़, नाव, गाड़ी, रॉकेट, बिल्ली, सेब, स्माइली.
+   Guruji step-by-step bante-bolte hain: aakaar ka naam (Hindi+English), size (bada/madhyam/chhota), kitne. Naya step laal me dikhta hai.
+   "👀 पहले देखो" = Guruji khud; "✍️ साथ-साथ बनाओ" = har step ke baad bachcha apne phone par banaye, phir ▶ अगला.
+   Bar: ◀ pichhla, 🔁 phir se, ▶ agla, ⏹ band. Ant me "जादू": Guruji sab me rang bharte hain (ya bachcha 🪣 se khud), 2 ⭐ inaam.
+   Naya file: smart_draw.js
